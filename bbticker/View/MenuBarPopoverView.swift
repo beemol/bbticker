@@ -195,11 +195,11 @@ class Mocks {
     final class MockSettingsService: SettingsServiceProtocol {
         func credentialsChanged() {}
         
-        var availableExchanges: [LLCore.ExchangeIdentifier] { [] }
+        var availableExchanges: [LLCore.ExchangeIdentifier] { [.bybit] }
         
-        var availableAPIEnvironments: [LLCore.APIEnvironment] { [] }
+        var availableAPIEnvironments: [LLCore.APIEnvironment] { [.production] }
         
-        var availableWalletTypes: [LLCore.WalletType] { [] }
+        var availableWalletTypes: [LLCore.WalletType] { [.unified] }
         
         var exchangeConfiguration: LLCore.ExchangeConfiguration? {
             nil

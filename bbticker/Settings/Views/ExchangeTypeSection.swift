@@ -13,25 +13,37 @@ struct ExchangeSection: View {
         let walletTypes = settingsService.availableWalletTypes
 
         return Section {
-            Picker("Exchange", selection: settingsService.selectedExchangeBinding) {
-                ForEach(settingsService.availableExchanges
-                        // filter out the rest of the platforms for the first app store release.
-                    .filter { $0 == .bybit }, id: \.self) { exchangeName in
-                    Text(exchangeName.rawValue.capitalized).tag(exchangeName)
-                }
+            HStack {
+                VStack {
+                    Text("Exchange")
+                    Picker("", selection: settingsService.selectedExchangeBinding) {
+                        ForEach(settingsService.availableExchanges
+                                // filter out the rest of the platforms for the first app store release.
+                            .filter { $0 == .bybit }, id: \.self) { exchangeName in
+                                Text(exchangeName.rawValue.capitalized).tag(exchangeName)
+                            }
+                    }
+                    .pickerStyle(.menu)
+                    .labelsHidden()
+                }.frame(maxWidth: .infinity, alignment: .leading)
+                
+                Spacer()
+                
+                VStack {
+                    Text("Wallet")
+                    Picker("", selection: settingsService.selectedWalletBinding) {
+                        ForEach(walletTypes
+                                // filter out the rest of the wallets for the first app store release.
+                            .filter { $0 == .unified }, id: \.self) { wallet in
+                                Text(wallet.rawValue.capitalized).tag(wallet)
+                            }
+                    }
+                    .pickerStyle(.menu)
+                    .labelsHidden()
+                }.frame(maxWidth: .infinity, alignment: .trailing)
             }
-            .pickerStyle(.menu)
-            
-            Picker("Wallet Type", selection: settingsService.selectedWalletBinding) {
-                ForEach(walletTypes
-                        // filter out the rest of the wallets for the first app store release.
-                    .filter { $0 == .unified }, id: \.self) { wallet in
-                    Text(wallet.rawValue.capitalized).tag(wallet)
-                }
-            }
-            .pickerStyle(.menu)
-            
-            Picker("API Environment", selection: settingsService.selectedAPIEnvironmentBinding) {
+                
+            Picker("Environment", selection: settingsService.selectedAPIEnvironmentBinding) {
                 ForEach(settingsService.availableAPIEnvironments, id: \.self) { env in
                     Text(env.rawValue.capitalized).tag(env)
                 }

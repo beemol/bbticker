@@ -53,7 +53,7 @@ struct ProSectionView: View {
                 .pickerStyle(.segmented)
                 .labelsHidden()
             }
-            
+            #if os(macOS)
             Toggle(isOn: viewModel.showMarginLevelDotBinding) {
                 VStack(alignment: .leading, spacing: 4) {
                     Label("Margin level dot", systemImage: "circle.fill")
@@ -65,6 +65,7 @@ struct ProSectionView: View {
                 }
             }
             .toggleStyle(.switch)
+            #endif
         }
     }
     
