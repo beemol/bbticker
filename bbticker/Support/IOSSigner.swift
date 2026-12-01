@@ -7,9 +7,10 @@
 
 import Foundation
 import CommonCrypto
+import LLDomain
 
 public struct IOSSigner: RequestSigner {
-    func sign(payload: String, secret: String) throws -> String {
+    public func sign(payload: String, secret: String) throws -> String {
         guard let keyData = secret.data(using: .utf8),
               let messageData = payload.data(using: .utf8) else {
             throw APIError.invalidRequest

@@ -10,6 +10,7 @@ import Testing
 import Foundation
 import LLApiService
 import LLCore
+import LLDomain
 @testable import bbticker
 
 @Suite("API Service Integration Tests")
@@ -577,11 +578,11 @@ class TestAPIServiceWrapper {
     
     func fetchWalletBalance(for exchange: Exchange) async throws -> WalletData {
         // Build request
-        guard let exchangeConfiguration = RegistryHelper().getBybitRegistry().configuration(for: exchange),
+        guard let exchangeConfiguration = RegistryHelper().getBybitRegistry(signer: IOSSigner()).configuration(for: exchange),
               let requestBuilder = await APIRequestBuilderFactory.builder(
                 for: exchange,
                 exchangeConfiguration: exchangeConfiguration,
-                creds: credentialManager
+                creds: credentialManager, signer: IOSSigner()
               ) else {
             throw APIError.invalidRequest
         }

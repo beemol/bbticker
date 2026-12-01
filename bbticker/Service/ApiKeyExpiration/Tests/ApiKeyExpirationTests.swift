@@ -8,6 +8,7 @@
 import Testing
 import Foundation
 import LLCore
+import LLDomain
 @testable import bbticker
 
 @MainActor

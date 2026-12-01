@@ -1,5 +1,6 @@
 import XCTest
 import LLCore
+import LLDomain
 @testable import bbticker
 
 class MockUserDataStorage: UserDataStorageProtocol {
@@ -30,7 +31,7 @@ final class SettingsServiceTests: XCTestCase {
         mock.save(key: "selected_exchange_type", value: "bybit:unified")
         mock.save(key: "iap_ispro_unlocked", value: true)
 
-        let service = SettingsService(storage: mock, exchangeRegistry: RegistryHelper().getBybitRegistry())
+        let service = SettingsService(storage: mock, exchangeRegistry: RegistryHelper().getBybitRegistry(signer: IOSSigner()))
 
         XCTAssertEqual(service.state.updateFrequency, 10.0)
         XCTAssertEqual(service.state.exchange, Exchange(.bybit, wallet: .unified))
@@ -39,7 +40,7 @@ final class SettingsServiceTests: XCTestCase {
 
     func testInitialLoad_DefaultsWhenNoValues() {
         let mock = MockUserDataStorage()
-        let service = SettingsService(storage: mock, exchangeRegistry: RegistryHelper().getBybitRegistry())
+        let service = SettingsService(storage: mock, exchangeRegistry: RegistryHelper().getBybitRegistry(signer: IOSSigner()))
 
         XCTAssertEqual(service.state.updateFrequency, ProFeatures.freePollingInterval)
         XCTAssertEqual(service.state.exchange, Exchange(.bybit, wallet: .unified))
@@ -48,7 +49,7 @@ final class SettingsServiceTests: XCTestCase {
 
     func testSetUpdateFrequency_SavesValue() {
         let mock = MockUserDataStorage()
-        let service = SettingsService(storage: mock, exchangeRegistry: RegistryHelper().getBybitRegistry())
+        let service = SettingsService(storage: mock, exchangeRegistry: RegistryHelper().getBybitRegistry(signer: IOSSigner()))
 
         service.setUpdateFrequency(15.0)
 
@@ -58,7 +59,7 @@ final class SettingsServiceTests: XCTestCase {
 
     func testSetExchange_SavesSerializedValue() {
         let mock = MockUserDataStorage()
-        let service = SettingsService(storage: mock, exchangeRegistry: RegistryHelper().getBybitRegistry())
+        let service = SettingsService(storage: mock, exchangeRegistry: RegistryHelper().getBybitRegistry(signer: IOSSigner()))
 
         service.setExchange(Exchange(.kucoin, wallet: .futures))
 
@@ -68,7 +69,7 @@ final class SettingsServiceTests: XCTestCase {
 
     func testSetUpdateFrequencyUnlocked_SavesValue() {
         let mock = MockUserDataStorage()
-        let service = SettingsService(storage: mock, exchangeRegistry: RegistryHelper().getBybitRegistry())
+        let service = SettingsService(storage: mock, exchangeRegistry: RegistryHelper().getBybitRegistry(signer: IOSSigner()))
 
         service.applyProStatus(true)
 
@@ -80,7 +81,7 @@ final class SettingsServiceTests: XCTestCase {
         let mock = MockUserDataStorage()
         mock.save(key: "selected_exchange_type", value: "invalid:format")
 
-        let service = SettingsService(storage: mock, exchangeRegistry: RegistryHelper().getBybitRegistry())
+        let service = SettingsService(storage: mock, exchangeRegistry: RegistryHelper().getBybitRegistry(signer: IOSSigner()))
 
         XCTAssertEqual(service.state.exchange, Exchange(.bybit, wallet: .unified))
     }
@@ -89,14 +90,14 @@ final class SettingsServiceTests: XCTestCase {
 
     func testAPIEnvironment_DefaultsToProduction() {
         let mock = MockUserDataStorage()
-        let service = SettingsService(storage: mock, exchangeRegistry: RegistryHelper().getBybitRegistry())
+        let service = SettingsService(storage: mock, exchangeRegistry: RegistryHelper().getBybitRegistry(signer: IOSSigner()))
 
         XCTAssertEqual(service.state.exchange.environment, .production)
     }
 
     func testAPIEnvironment_SetToTestnet_SavesValue() {
         let mock = MockUserDataStorage()
-        let service = SettingsService(storage: mock, exchangeRegistry: RegistryHelper().getBybitRegistry())
+        let service = SettingsService(storage: mock, exchangeRegistry: RegistryHelper().getBybitRegistry(signer: IOSSigner()))
 
         service.setExchange(Exchange(.bybit, environment: .testnet, wallet: .unified))
 
@@ -106,7 +107,7 @@ final class SettingsServiceTests: XCTestCase {
 
     func testAPIEnvironment_SetToProduction_SavesValue() {
         let mock = MockUserDataStorage()
-        let service = SettingsService(storage: mock, exchangeRegistry: RegistryHelper().getBybitRegistry())
+        let service = SettingsService(storage: mock, exchangeRegistry: RegistryHelper().getBybitRegistry(signer: IOSSigner()))
 
         service.setExchange(Exchange(.bybit, environment: .testnet, wallet: .unified))
         service.setExchange(Exchange(.bybit, environment: .production, wallet: .unified))
@@ -119,7 +120,7 @@ final class SettingsServiceTests: XCTestCase {
         let mock = MockUserDataStorage()
         mock.save(key: "selected_exchange_type", value: "bybit:unified:testnet")
 
-        let service = SettingsService(storage: mock, exchangeRegistry: RegistryHelper().getBybitRegistry())
+        let service = SettingsService(storage: mock, exchangeRegistry: RegistryHelper().getBybitRegistry(signer: IOSSigner()))
 
         XCTAssertEqual(service.state.exchange.environment, .testnet)
     }
@@ -128,7 +129,7 @@ final class SettingsServiceTests: XCTestCase {
         let mock = MockUserDataStorage()
         mock.save(key: "selected_exchange_type", value: "bybit:unified")
 
-        let service = SettingsService(storage: mock, exchangeRegistry: RegistryHelper().getBybitRegistry())
+        let service = SettingsService(storage: mock, exchangeRegistry: RegistryHelper().getBybitRegistry(signer: IOSSigner()))
 
         XCTAssertEqual(service.state.exchange.environment, .production)
     }
@@ -137,14 +138,14 @@ final class SettingsServiceTests: XCTestCase {
         let mock = MockUserDataStorage()
         mock.save(key: "selected_exchange_type", value: "bybit:unified:invalid_env")
 
-        let service = SettingsService(storage: mock, exchangeRegistry: RegistryHelper().getBybitRegistry())
+        let service = SettingsService(storage: mock, exchangeRegistry: RegistryHelper().getBybitRegistry(signer: IOSSigner()))
 
         XCTAssertEqual(service.state.exchange.environment, .production)
     }
 
     func testAPIEnvironment_AvailableEnvironments_FromRegistry() {
         let mock = MockUserDataStorage()
-        let service = SettingsService(storage: mock, exchangeRegistry: RegistryHelper().getBybitRegistry())
+        let service = SettingsService(storage: mock, exchangeRegistry: RegistryHelper().getBybitRegistry(signer: IOSSigner()))
 
         let environments = service.availableAPIEnvironments
 
@@ -155,7 +156,7 @@ final class SettingsServiceTests: XCTestCase {
     func testSelectedAPIEnvironmentBinding_ReadsState() {
         let mock = MockUserDataStorage()
         mock.save(key: "selected_exchange_type", value: "bybit:unified:testnet")
-        let service = SettingsService(storage: mock, exchangeRegistry: RegistryHelper().getBybitRegistry())
+        let service = SettingsService(storage: mock, exchangeRegistry: RegistryHelper().getBybitRegistry(signer: IOSSigner()))
 
         let binding = service.selectedAPIEnvironmentBinding
 
@@ -164,7 +165,7 @@ final class SettingsServiceTests: XCTestCase {
 
     func testSelectedAPIEnvironmentBinding_WritesToService() {
         let mock = MockUserDataStorage()
-        let service = SettingsService(storage: mock, exchangeRegistry: RegistryHelper().getBybitRegistry())
+        let service = SettingsService(storage: mock, exchangeRegistry: RegistryHelper().getBybitRegistry(signer: IOSSigner()))
 
         let binding = service.selectedAPIEnvironmentBinding
         binding.wrappedValue = .testnet

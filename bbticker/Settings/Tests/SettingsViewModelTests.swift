@@ -347,7 +347,7 @@ class MockSettingsService: SettingsServiceProtocol {
 
     init() {
         mockStorage = MockUserDataStorage()
-        realService = SettingsService(storage: mockStorage, exchangeRegistry: RegistryHelper().getBybitRegistry())
+        realService = SettingsService(storage: mockStorage, exchangeRegistry: RegistryHelper().getBybitRegistry(signer: IOSSigner()))
         
         // Override defaults for tests to match previous behavior
         realService.setExchange(Exchange(.bybit, wallet: .spot))
@@ -394,6 +394,7 @@ class MockSettingsService: SettingsServiceProtocol {
 }
 
 import LLCore
+import LLDomain
 
 actor MockCredentialManager: CredentialManagerProtocol {
     var credentialsToReturn: Credentials = Credentials(apiKey: "test-key", apiSecret: "test-secret", passphrase: "test-passphrase")

@@ -166,6 +166,7 @@ struct MenuBarPopoverView_Previews: PreviewProvider {
 #endif
 import LLCore
 import LLApiService
+import LLDomain
 
 class Mocks {
     final class MockRegistry: ExchangeRegistryProtocol {

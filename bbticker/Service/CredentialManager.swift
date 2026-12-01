@@ -1,6 +1,7 @@
 import Foundation
 import Security
 import LLCore
+import LLDomain
 
 actor CredentialManager: CredentialManagerProtocol {
     

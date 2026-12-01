@@ -16,6 +16,7 @@ import AppKit
 #endif
 
 import LLCore
+import LLDomain
 
 @main
 struct bbtickerApp: App {
@@ -65,7 +66,7 @@ struct bbtickerApp: App {
         }
         #endif
         
-        let registry = RegistryHelper().getBybitRegistry()
+        let registry = RegistryHelper().getBybitRegistry(signer: IOSSigner())
         
         // Create dependencies as local variables
         let credentialManager = CredentialManager(keychainHelper: KeychainHelper.shared)

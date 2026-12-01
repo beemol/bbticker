@@ -8,6 +8,7 @@
 import XCTest
 import StoreKit
 import StoreKitTest
+import LLDomain
 @testable import bbticker
 
 // Simulates a purchase via StoreKitTest. Skips when the local StoreKit test daemon is unavailable
@@ -70,7 +71,7 @@ final class StoreKitIntegrationTests: XCTestCase {
             storage.save(key: SettingsService.StorageKey.isProActive, value: isProActive)
         }
         storage.save(key: SettingsService.StorageKey.selectExchange, value: exchange)
-        let service = SettingsService(storage: storage, exchangeRegistry: RegistryHelper().getBybitRegistry())
+        let service = SettingsService(storage: storage, exchangeRegistry: RegistryHelper().getBybitRegistry(signer: IOSSigner()))
         return (service, storage)
     }
     

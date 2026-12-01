@@ -16,10 +16,12 @@
 		E7FAB5EE2E33DFEC0050B48D /* BybitWidgetExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = E7FAB5DA2E33DFE80050B48D /* BybitWidgetExtension.appex */; platformFilter = ios; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		F23B687530B7549900D97795 /* LLPolling in Frameworks */ = {isa = PBXBuildFile; productRef = F23B687430B7549900D97795 /* LLPolling */; };
 		F240514630B1A39000E5D8E5 /* LLApiService in Frameworks */ = {isa = PBXBuildFile; productRef = F240514530B1A39000E5D8E5 /* LLApiService */; };
+		F252C47430BDA1A400695FBE /* LLDomain in Frameworks */ = {isa = PBXBuildFile; productRef = F252C47330BDA1A400695FBE /* LLDomain */; };
 		F271AAFC30970DDA0032FD30 /* LLCore in Frameworks */ = {isa = PBXBuildFile; productRef = F2E4892230207E8500D6A0E3 /* LLCore */; };
 		F27A40C430B1A54700FD2E5D /* LLCore in Frameworks */ = {isa = PBXBuildFile; productRef = F27A40C330B1A54700FD2E5D /* LLCore */; };
 		F27A40C630B1CE3900FD2E5D /* LLApiService in Frameworks */ = {isa = PBXBuildFile; productRef = F27A40C530B1CE3900FD2E5D /* LLApiService */; };
 		F28F604A3096FEB400E6737A /* LLCore in Frameworks */ = {isa = PBXBuildFile; productRef = E782C1902EDF087E00733AC6 /* LLCore */; };
+		F2DB62F630BEA97D007E1DCD /* LLDomain in Frameworks */ = {isa = PBXBuildFile; productRef = F2DB62F530BEA97D007E1DCD /* LLDomain */; };
 		F3A000000000000000000003 /* CompactBalanceFormatter.swift in Sources */ = {isa = PBXBuildFile; fileRef = F3A000000000000000000004 /* CompactBalanceFormatter.swift */; };
 		F3A000000000000000000006 /* CompactBalanceText.swift in Sources */ = {isa = PBXBuildFile; fileRef = F3A000000000000000000007 /* CompactBalanceText.swift */; };
 /* End PBXBuildFile section */
@@ -78,14 +80,6 @@
 		E723797E2FC32A3F009F2F0D /* Exceptions for "bbticker" folder in "bbtickerTests" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
-				DomainModule/Tests/APIServiceIntegrationTests.swift,
-				DomainModule/Tests/ErrorDetectorTests.swift,
-				DomainModule/Tests/ErrorMapperTests.swift,
-				DomainModule/Tests/LLCoreTests.swift,
-				DomainModule/Tests/Mocks/MockURLSession.swift,
-				DomainModule/Tests/ModelTests.swift,
-				DomainModule/Tests/ParserTests.swift,
-				DomainModule/Tests/RequestBuilderTests.swift,
 				IAP/Tests/Products.storekit,
 				IAP/Tests/ProEntitlementTests.swift,
 				IAP/Tests/SpyIAPManager.swift,
@@ -108,19 +102,10 @@
 		E759BE8D2E1AD20600D1FE2B /* Exceptions for "bbticker" folder in "bbticker" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
-				DomainModule/Tests/APIServiceIntegrationTests.swift,
-				DomainModule/Tests/ErrorDetectorTests.swift,
-				DomainModule/Tests/ErrorMapperTests.swift,
-				DomainModule/Tests/LLCoreTests.swift,
-				DomainModule/Tests/Mocks/MockURLSession.swift,
-				DomainModule/Tests/ModelTests.swift,
-				DomainModule/Tests/ParserTests.swift,
-				DomainModule/Tests/RequestBuilderTests.swift,
 				IAP/Tests/ProEntitlementTests.swift,
 				IAP/Tests/SpyIAPManager.swift,
 				IAP/Tests/StoreKitIntegrationTests.swift,
 				"Info-MAS.plist",
-				"Info-STANDALONE.plist",
 				Navigation/Tests/DeepLinkParserTests.swift,
 				Navigation/Tests/RouterTests.swift,
 				Repository/Tests/WalletRepositoryTests.swift,
@@ -194,11 +179,6 @@
 			path = Documentation;
 			sourceTree = "<group>";
 		};
-		F3A000000000000000000008 /* bbticker/DomainModule/Tests */ = {
-			isa = PBXFileSystemSynchronizedRootGroup;
-			path = bbticker/DomainModule/Tests;
-			sourceTree = "<group>";
-		};
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -226,8 +206,10 @@
 				F240514630B1A39000E5D8E5 /* LLApiService in Frameworks */,
 				F27A40C430B1A54700FD2E5D /* LLCore in Frameworks */,
 				E782C1912EDF087E00733AC6 /* LLCore in Frameworks */,
+				F2DB62F630BEA97D007E1DCD /* LLDomain in Frameworks */,
 				E7A154BF2E51F7720096F8F0 /* FirebaseCrashlytics in Frameworks */,
 				E7E7B9A72E37AAAF00CBD9F4 /* FirebaseAnalytics in Frameworks */,
+				F252C47430BDA1A400695FBE /* LLDomain in Frameworks */,
 				F23B687530B7549900D97795 /* LLPolling in Frameworks */,
 				E7E1638D2E39584500B6BAC5 /* FirebaseRemoteConfig in Frameworks */,
 			);
@@ -257,7 +239,6 @@
 				F3A000000000000000000007 /* CompactBalanceText.swift */,
 				E7FAB5E02E33DFE80050B48D /* BybitWidget */,
 				E79209452E3A191D003244E4 /* bbtickerTests */,
-				F3A000000000000000000008 /* bbticker/DomainModule/Tests */,
 				E7FAB5DB2E33DFE80050B48D /* Frameworks */,
 				E7C513BF2E16C55700561E15 /* Products */,
 			);
@@ -324,7 +305,6 @@
 			);
 			fileSystemSynchronizedGroups = (
 				E79209452E3A191D003244E4 /* bbtickerTests */,
-				F3A000000000000000000008 /* bbticker/DomainModule/Tests */,
 			);
 			name = bbtickerTests;
 			packageProductDependencies = (
@@ -364,6 +344,8 @@
 				F240514530B1A39000E5D8E5 /* LLApiService */,
 				F27A40C330B1A54700FD2E5D /* LLCore */,
 				F23B687430B7549900D97795 /* LLPolling */,
+				F252C47330BDA1A400695FBE /* LLDomain */,
+				F2DB62F530BEA97D007E1DCD /* LLDomain */,
 			);
 			productName = bbticker;
 			productReference = E7C513BE2E16C55700561E15 /* bbticker.app */;
@@ -431,6 +413,7 @@
 				F240514A30B1A41E00E5D8E5 /* XCRemoteSwiftPackageReference "LLApiService" */,
 				F27A40C230B1A54700FD2E5D /* XCRemoteSwiftPackageReference "LLCore" */,
 				F23B687330B7549900D97795 /* XCRemoteSwiftPackageReference "LLPolling" */,
+				F2DB62F430BEA97D007E1DCD /* XCRemoteSwiftPackageReference "LLDomain" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = E7C513BF2E16C55700561E15 /* Products */;
@@ -1031,6 +1014,14 @@
 				minimumVersion = 0.2.0;
 			};
 		};
+		F2DB62F430BEA97D007E1DCD /* XCRemoteSwiftPackageReference "LLDomain" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/beemol/LLDomain.git";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 0.1.0;
+			};
+		};
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
@@ -1062,6 +1053,10 @@
 			isa = XCSwiftPackageProductDependency;
 			productName = LLApiService;
 		};
+		F252C47330BDA1A400695FBE /* LLDomain */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = LLDomain;
+		};
 		F27A40C330B1A54700FD2E5D /* LLCore */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = F27A40C230B1A54700FD2E5D /* XCRemoteSwiftPackageReference "LLCore" */;
@@ -1071,6 +1066,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = F240514A30B1A41E00E5D8E5 /* XCRemoteSwiftPackageReference "LLApiService" */;
 			productName = LLApiService;
+		};
+		F2DB62F530BEA97D007E1DCD /* LLDomain */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = F2DB62F430BEA97D007E1DCD /* XCRemoteSwiftPackageReference "LLDomain" */;
+			productName = LLDomain;
 		};
 		F2E4892230207E8500D6A0E3 /* LLCore */ = {
 			isa = XCSwiftPackageProductDependency;

@@ -7,6 +7,7 @@
 
 import SwiftUI
 import LLCore
+import LLDomain
 
 struct ApiCredentialsSection: View {
     @State private var state: ApiCredentialsState
@@ -137,6 +138,8 @@ struct ApiCredentialsSection: View {
 //        }
 //    }
 //}
+
+import LLDomain
 
 #if DEBUG
 struct ApiCredentialsSection_Previews: PreviewProvider {

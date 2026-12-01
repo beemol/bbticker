@@ -12,6 +12,8 @@ import SwiftUI
 import LLCore
 import LLPolling
 import Observation
+import LLDomain
+
 
 /*
  GET /v5/account/wallet-balance?accountType=UNIFIED&coin=BTC HTTP/1.1

@@ -1,5 +1,6 @@
 import Foundation
 import LLCore
+import LLDomain
 
 /// A dependency container for the app that provides access to shared services
 /// This is used by AppIntents and other contexts that need global access to dependencies
@@ -48,7 +49,7 @@ final class DependencyContainer {
         // Fallback: create new instance if not registered yet
         // This can happen if AppIntent is called before app fully initializes
         AppLog.service.warning("ExchangeRegistry not registered, creating fallback instance")
-        let fallback = RegistryHelper().getBybitRegistry()
+        let fallback = RegistryHelper().getBybitRegistry(signer: IOSSigner())
         self.exchangeRegistry = fallback
         return fallback
     }

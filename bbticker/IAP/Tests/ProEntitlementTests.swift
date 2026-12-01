@@ -7,6 +7,7 @@
 
 import XCTest
 import LLCore
+import LLDomain
 @testable import bbticker
 
 // Data-driven unit tests for Pro entitlement business rules (SettingsService.applyProStatus)
@@ -32,7 +33,7 @@ final class ProEntitlementTests: XCTestCase {
                 storage.save(key: SettingsService.StorageKey.updateFrequency, value: testCase.initialFrequency)
                 storage.save(key: SettingsService.StorageKey.isProActive, value: testCase.initialPro)
                 
-                let service = SettingsService(storage: storage, exchangeRegistry: RegistryHelper().getBybitRegistry())
+                let service = SettingsService(storage: storage, exchangeRegistry: RegistryHelper().getBybitRegistry(signer: IOSSigner()))
                 // When
                 service.applyProStatus(testCase.isPro)
                 
@@ -54,7 +55,7 @@ final class ProEntitlementTests: XCTestCase {
         storage.save(key: SettingsService.StorageKey.updateFrequency, value: 5.0)
         storage.save(key: SettingsService.StorageKey.isProActive, value: false)
         // When
-        let service = SettingsService(storage: storage, exchangeRegistry: RegistryHelper().getBybitRegistry())
+        let service = SettingsService(storage: storage, exchangeRegistry: RegistryHelper().getBybitRegistry(signer: IOSSigner()))
         // Then
         XCTAssertFalse(service.state.isProActive)
         XCTAssertEqual(service.state.updateFrequency, ProFeatures.freePollingInterval)
@@ -66,14 +67,14 @@ final class ProEntitlementTests: XCTestCase {
         storage.save(key: SettingsService.StorageKey.updateFrequency, value: 10.0)
         storage.save(key: SettingsService.StorageKey.isProActive, value: true)
         // When
-        let service = SettingsService(storage: storage, exchangeRegistry: RegistryHelper().getBybitRegistry())
+        let service = SettingsService(storage: storage, exchangeRegistry: RegistryHelper().getBybitRegistry(signer: IOSSigner()))
         // Then
         XCTAssertTrue(service.state.isProActive)
         XCTAssertEqual(service.state.updateFrequency, 10.0)
     }
     
     func test_givenNoPersistedValues_whenInit_thenDefaultsToFreeTier() {
-        let service = SettingsService(storage: MockUserDataStorage(), exchangeRegistry: RegistryHelper().getBybitRegistry())
+        let service = SettingsService(storage: MockUserDataStorage(), exchangeRegistry: RegistryHelper().getBybitRegistry(signer: IOSSigner()))
         XCTAssertFalse(service.state.isProActive)
         XCTAssertEqual(service.state.updateFrequency, ProFeatures.freePollingInterval)
     }

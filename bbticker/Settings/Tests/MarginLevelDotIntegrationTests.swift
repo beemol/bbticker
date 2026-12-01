@@ -6,6 +6,7 @@
 //
 
 import XCTest
+import LLDomain
 @testable import bbticker
 
 // Integration test for the margin dot preference: Settings binding → persistence → menu bar rule.
@@ -15,7 +16,7 @@ final class MarginLevelDotIntegrationTests: XCTestCase {
     func test_givenProUser_whenToggleMarginDotViaSettingsBinding_thenPersistsAndControlsMenuBarDot() {
         // Given — Pro user with default dot enabled
         let storage = MockUserDataStorage()
-        let settingsService = SettingsService(storage: storage, exchangeRegistry: RegistryHelper().getBybitRegistry())
+        let settingsService = SettingsService(storage: storage, exchangeRegistry: RegistryHelper().getBybitRegistry(signer: IOSSigner()))
         settingsService.applyProStatus(true)
         
         let viewModel = SettingsViewModel(
@@ -38,7 +39,7 @@ final class MarginLevelDotIntegrationTests: XCTestCase {
         XCTAssertFalse(menuBarShowsMarginDot(settingsService))
         
         // When — simulate app relaunch from persisted storage
-        let reloaded = SettingsService(storage: storage, exchangeRegistry: RegistryHelper().getBybitRegistry())
+        let reloaded = SettingsService(storage: storage, exchangeRegistry: RegistryHelper().getBybitRegistry(signer: IOSSigner()))
         
         // Then — preference survives relaunch; dot stays hidden
         XCTAssertTrue(reloaded.state.isProActive)
@@ -49,7 +50,7 @@ final class MarginLevelDotIntegrationTests: XCTestCase {
         viewModel.showMarginLevelDotBinding.wrappedValue = true
         
         // Then — persisted and visible again after reload
-        let relaunched = SettingsService(storage: storage, exchangeRegistry: RegistryHelper().getBybitRegistry())
+        let relaunched = SettingsService(storage: storage, exchangeRegistry: RegistryHelper().getBybitRegistry(signer: IOSSigner()))
         XCTAssertTrue(relaunched.state.showMarginLevelDot)
         XCTAssertTrue(menuBarShowsMarginDot(relaunched))
     }

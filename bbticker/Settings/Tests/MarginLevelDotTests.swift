@@ -6,6 +6,7 @@
 //
 
 import XCTest
+import LLDomain
 @testable import bbticker
 
 @MainActor
@@ -14,7 +15,7 @@ final class MarginLevelDotTests: XCTestCase {
     // MARK: - SettingsService
     
     func test_givenNoStoredValue_whenInit_thenMarginDotDefaultsToTrue() {
-        let service = SettingsService(storage: MockUserDataStorage(), exchangeRegistry: RegistryHelper().getBybitRegistry())
+        let service = SettingsService(storage: MockUserDataStorage(), exchangeRegistry: RegistryHelper().getBybitRegistry(signer: IOSSigner()))
         XCTAssertTrue(service.state.showMarginLevelDot)
     }
     
@@ -22,14 +23,14 @@ final class MarginLevelDotTests: XCTestCase {
         let storage = MockUserDataStorage()
         storage.save(key: SettingsService.StorageKey.showMarginLevelDot, value: false)
         
-        let service = SettingsService(storage: storage, exchangeRegistry: RegistryHelper().getBybitRegistry())
+        let service = SettingsService(storage: storage, exchangeRegistry: RegistryHelper().getBybitRegistry(signer: IOSSigner()))
         
         XCTAssertFalse(service.state.showMarginLevelDot)
     }
     
     func test_setShowMarginLevelDot_persistsToStorage() {
         let storage = MockUserDataStorage()
-        let service = SettingsService(storage: storage, exchangeRegistry: RegistryHelper().getBybitRegistry())
+        let service = SettingsService(storage: storage, exchangeRegistry: RegistryHelper().getBybitRegistry(signer: IOSSigner()))
         
         service.setShowMarginLevelDot(false)
         
@@ -45,7 +46,7 @@ final class MarginLevelDotTests: XCTestCase {
         storage.save(key: SettingsService.StorageKey.showMarginLevelDot, value: true)
         storage.save(key: SettingsService.StorageKey.isProActive, value: true)
         
-        let service = SettingsService(storage: storage, exchangeRegistry: RegistryHelper().getBybitRegistry())
+        let service = SettingsService(storage: storage, exchangeRegistry: RegistryHelper().getBybitRegistry(signer: IOSSigner()))
         service.applyProStatus(false)
         
         XCTAssertFalse(service.state.isProActive)
@@ -68,7 +69,7 @@ final class MarginLevelDotTests: XCTestCase {
                 storage.save(key: SettingsService.StorageKey.isProActive, value: testCase.isPro)
                 storage.save(key: SettingsService.StorageKey.showMarginLevelDot, value: testCase.dotEnabled)
                 
-                let service = SettingsService(storage: storage, exchangeRegistry: RegistryHelper().getBybitRegistry())
+                let service = SettingsService(storage: storage, exchangeRegistry: RegistryHelper().getBybitRegistry(signer: IOSSigner()))
                 
                 XCTAssertEqual(
                     menuBarShowsMarginDot(service),
@@ -83,7 +84,7 @@ final class MarginLevelDotTests: XCTestCase {
     
     func test_showMarginLevelDotBinding_reflectsAndUpdatesService() {
         let storage = MockUserDataStorage()
-        let settingsService = SettingsService(storage: storage, exchangeRegistry: RegistryHelper().getBybitRegistry())
+        let settingsService = SettingsService(storage: storage, exchangeRegistry: RegistryHelper().getBybitRegistry(signer: IOSSigner()))
         settingsService.applyProStatus(true)
         
         let viewModel = SettingsViewModel(

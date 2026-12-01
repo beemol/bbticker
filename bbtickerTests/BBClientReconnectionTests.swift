@@ -8,6 +8,7 @@
 import Testing
 import Foundation
 import LLCore
+import LLDomain
 @testable import bbticker
 
 @Suite("BBClient Reconnection Logic")
@@ -17,7 +18,7 @@ struct BBClientReconnectionTests {
     
     @MainActor
     class TestableAPIService: APIServiceProtocol {
-        let registry: any LLCore.ExchangeRegistryProtocol = RegistryHelper().getBybitRegistry()
+        let registry: any LLCore.ExchangeRegistryProtocol = RegistryHelper().getBybitRegistry(signer: IOSSigner())
         
         func fetchApiKeyInfo(for exchange: LLCore.Exchange) async throws -> any bbticker.ApiKeyInfo {
             ApiKeyInfoData(createdAt: Date())

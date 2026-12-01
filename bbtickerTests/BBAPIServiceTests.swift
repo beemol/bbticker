@@ -9,6 +9,7 @@ import XCTest
 import Foundation
 import LLApiService
 import LLCore
+import LLDomain
 @testable import bbticker
 
 @MainActor
@@ -24,7 +25,7 @@ class BBAPIServiceTests: XCTestCase {
     private lazy var mockSettingsService = MockSettingsService()
     
     @MainActor
-    private lazy var registry = RegistryHelper().getBybitRegistry()
+    private lazy var registry = RegistryHelper().getBybitRegistry(signer: IOSSigner())
     
     @MainActor
     private lazy var apiService = LLAPIServiceWrapper(registry: registry,

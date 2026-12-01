@@ -7,6 +7,7 @@
 
 import XCTest
 import Combine
+import LLDomain
 @testable import bbticker
 
 enum TestSupportUtils {
@@ -38,7 +39,7 @@ final class SettingsViewModelIAPTests: XCTestCase {
     
     override func setUp() async throws {
         storage = MockUserDataStorage()
-        settingsService = SettingsService(storage: storage, exchangeRegistry: RegistryHelper().getBybitRegistry())
+        settingsService = SettingsService(storage: storage, exchangeRegistry: RegistryHelper().getBybitRegistry(signer: IOSSigner()))
         spyIAP = SpyIAPManager()
         viewModel = makeViewModel()
     }

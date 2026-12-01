@@ -1,5 +1,6 @@
 import XCTest
 import Combine
+import LLDomain
 import LLCore
 @testable import bbticker
 
@@ -997,7 +998,7 @@ final class StableMockNetworkStore: NetworkStoreProtocol {
 }
 
 class MockAPIService: APIServiceProtocol {
-    let registry: any LLCore.ExchangeRegistryProtocol = RegistryHelper().getBybitRegistry()
+    let registry: any LLCore.ExchangeRegistryProtocol = RegistryHelper().getBybitRegistry(signer: IOSSigner())
     
     func fetchApiKeyInfo(for exchange: LLCore.Exchange) async throws -> any bbticker.ApiKeyInfo {
         ApiKeyInfoData(createdAt: Date())
@@ -1054,7 +1055,7 @@ class MockAPIService: APIServiceProtocol {
 /// so we can force a stale (older) connect to finish after a newer one.
 @MainActor
 final class ControllableAPIService: APIServiceProtocol {
-    let registry: any LLCore.ExchangeRegistryProtocol = RegistryHelper().getBybitRegistry()
+    let registry: any LLCore.ExchangeRegistryProtocol = RegistryHelper().getBybitRegistry(signer: IOSSigner())
     
     var blockFirstCall = true
     private(set) var callCount = 0

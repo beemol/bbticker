@@ -7,6 +7,7 @@
 
 import Foundation
 import LLCore
+import LLDomain
 
 protocol WalletRepositoryProtocol: Sendable {
     func getWalletData(for exchange: Exchange) async throws -> WalletData

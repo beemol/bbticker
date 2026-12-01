@@ -8,6 +8,7 @@
 import SwiftUI
 import Observation
 import LLCore
+import LLDomain
 
 enum SaveStatus: Equatable {
     case idle

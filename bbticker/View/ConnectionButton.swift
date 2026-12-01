@@ -115,6 +115,7 @@ private extension View {
 #if DEBUG
 
 import LLCore
+import LLDomain
 
 struct ConnectionButton_Previews: PreviewProvider {
     class MockNetworkMonitorForPreviews: NetworkStoreProtocol {

@@ -6,7 +6,8 @@
 //
 
 import Testing
-@testable import LLCore
+import LLCore
+import LLDomain
 @testable import bbticker
 import Foundation
 

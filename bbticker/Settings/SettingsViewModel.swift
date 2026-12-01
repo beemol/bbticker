@@ -8,6 +8,8 @@ import FirebaseRemoteConfig
 
 import LLCore
 import Observation
+import LLDomain
+
 
 @MainActor
 class SettingsViewModel: ObservableObject {

@@ -7,6 +7,7 @@
 
 import Foundation
 import LLCore
+import LLDomain
 
 protocol ApiKeyInfo: Sendable {
     var expiredAt: Date? { get }
@@ -53,7 +54,7 @@ class ApiKeyExpirationStateStore {
         var newState = state
         
         switch action {
-        case .checkExpiration(let exchange):
+        case .checkExpiration(_):
             newState.loadingState = .loading
             newState.expirationWarnings = ""
             break

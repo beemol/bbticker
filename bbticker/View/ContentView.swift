@@ -137,10 +137,12 @@ struct ContentView: View {
     }
 }
 
+import LLDomain
+
 // For Xcode Previews
 struct ContentView_Previews: PreviewProvider {
     static var previews: some View {
-        let settings = SettingsService(exchangeRegistry: RegistryHelper().getBybitRegistry())
+        let settings = SettingsService(exchangeRegistry: RegistryHelper().getBybitRegistry(signer: IOSSigner()))
         let client = BBClient(
             settingsService: settings,
             networkMonitor: Mocks.MockNetworkMonitor(),

@@ -9,6 +9,7 @@
 import Foundation
 import LLApiService
 import LLCore
+import LLDomain
 
 @MainActor
 class LLAPIServiceWrapper: APIServiceProtocol {
@@ -39,7 +40,7 @@ class LLAPIServiceWrapper: APIServiceProtocol {
             networkService: LLNetworkService(urlSession: urlSession))
     }
     
-    func fetchApiKeyInfo(for exchange: LLCore.Exchange) async throws -> any ApiKeyInfo {
+    func fetchApiKeyInfo(for exchange: LLCore.Exchange) async throws -> ApiKeyInfo {
         let endpointString = "api-key-info"
         
         do {
