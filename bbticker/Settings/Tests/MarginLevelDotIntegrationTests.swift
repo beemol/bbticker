@@ -7,7 +7,15 @@
 
 import XCTest
 import LLDomain
+import LLCore
 @testable import bbticker
+
+extension RegistryHelper {
+    // helper for tests
+    public func getBybitRegistry(signer: RequestSigner) -> ExchangeRegistry {
+        getRegistry(for: [.bybit: IOSSigner()])
+    }
+}
 
 // Integration test for the margin dot preference: Settings binding → persistence → menu bar rule.
 @MainActor

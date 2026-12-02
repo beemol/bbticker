@@ -1,5 +1,6 @@
 import SwiftUI
 import LLCore
+import LLDomain
 
 struct ExchangeSection: View {
     let settingsService: any SettingsServiceProtocol
@@ -17,9 +18,7 @@ struct ExchangeSection: View {
                 VStack {
                     Text("Exchange")
                     Picker("", selection: settingsService.selectedExchangeBinding) {
-                        ForEach(settingsService.availableExchanges
-                                // filter out the rest of the platforms for the first app store release.
-                            .filter { $0 == .bybit }, id: \.self) { exchangeName in
+                        ForEach(settingsService.availableExchanges, id: \.self) { exchangeName in
                                 Text(exchangeName.rawValue.capitalized).tag(exchangeName)
                             }
                     }

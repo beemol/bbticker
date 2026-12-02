@@ -105,8 +105,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/beemol/LLApiService",
       "state" : {
-        "revision" : "e50bfc4342015495acda2c1522c8ae7a52763ef5",
-        "version" : "0.2.0"
+        "revision" : "f24f08d7b28540d26b74b7be3555234ef6e856ca",
+        "version" : "0.2.1"
       }
     },
     {
@@ -123,8 +123,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/beemol/LLDomain.git",
       "state" : {
-        "revision" : "c9c456708378e6bea77f9e7e6bb234098656c2d6",
-        "version" : "0.1.0"
+        "revision" : "d905e7951b597e5f986283ed9b1f924bed7f6e0d",
+        "version" : "0.1.1"
       }
     },
     {

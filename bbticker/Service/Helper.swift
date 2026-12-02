@@ -8,6 +8,7 @@
 import Foundation
 import SwiftUI
 import LLCore
+import LLDomain
 
 func getAppName() -> String {
     return Bundle.main.infoDictionary?["CFBundleName"] as? String ?? "bbticker"
@@ -26,6 +27,8 @@ extension Exchange {
             return Color.mint
         case .binance:
             return Color.yellow
+        case .primexbt:
+            return Color.blue
         default:
             return Color.primary
         }

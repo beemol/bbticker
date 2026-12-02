@@ -24,7 +24,7 @@ Built as a personal project to explore modern Swift architecture, concurrency, m
 * Swift concurrency and `@Observable`
 * Unit and UI tests
 
-**Currently supported:** Bybit (Unified Account)
+**Currently supported:** Bybit (Unified Account), PrimeXBT (Margin Account)
 
 ## Architecture
 
@@ -117,7 +117,7 @@ Dependencies are managed with Swift Package Manager.
 
 BBTicker is an actively developed personal project.
 
-The application currently focuses on Bybit, while the architecture is designed to support additional exchanges.
+The application currently focuses on Bybit and PrimeXBT, while the architecture is designed to support additional exchanges.
 
 ---
 

@@ -66,7 +66,7 @@ struct bbtickerApp: App {
         }
         #endif
         
-        let registry = RegistryHelper().getBybitRegistry(signer: IOSSigner())
+        let registry = RegistryHelper().getRegistry(for: [.bybit: IOSSigner(), .primexbt: PrimeXBTSigner()])
         
         // Create dependencies as local variables
         let credentialManager = CredentialManager(keychainHelper: KeychainHelper.shared)
@@ -177,7 +177,8 @@ struct bbtickerApp: App {
                 keepWindowOnTop(withTitle: "Settings")
             }
             .onDisappear {
-                NSApp.setActivationPolicy(.accessory)
+                // NSApp.setActivationPolicy(.accessory)
+                NSApp.setActivationPolicy(.regular)
             }
         }
         .windowResizability(.contentSize)
