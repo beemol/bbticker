@@ -13,11 +13,18 @@ import LLDomain
 
 @MainActor
 class LLAPIServiceWrapper: APIServiceProtocol {
-    init(registry: ExchangeRegistryProtocol, credentialManager: CredentialManagerProtocol, settingsService: any SettingsServiceProtocol, urlSession: URLSessionProtocol) {
+    
+    init(    registry: ExchangeRegistryProtocol,
+    credentialManager: CredentialManagerProtocol,
+      settingsService: any SettingsServiceProtocol,
+           urlSession: URLSessionProtocol,
+               logger: LogsProtocol) {
+        
         self.credentialManager = credentialManager
         self.settingsService = settingsService
         self.urlSession = urlSession
         self.registry = registry
+        self.logger = logger
     }
     
     let registry: ExchangeRegistryProtocol
@@ -25,6 +32,7 @@ class LLAPIServiceWrapper: APIServiceProtocol {
     private let credentialManager: CredentialManagerProtocol
     private let settingsService: any SettingsServiceProtocol
     private let urlSession: URLSessionProtocol
+    private let logger: LogsProtocol
     
     private func getService<E: Endpoint>(for exchange: Exchange,
                             endpoint: E,
@@ -59,7 +67,7 @@ class LLAPIServiceWrapper: APIServiceProtocol {
             
         } catch let domainError as APIDomainError {
             // Domain error from error detector (HTTP or application-level)
-            AppLog.api.error("Domain error: \(domainError.userMessage)")
+            logger.log(type: .error, message: "Domain error: \(domainError.userMessage)", category: .api)
             await AnalyticsManager.shared.track(.apiFailure(
                 endpoint: endpointIDForAnalytics,
                 error: "domain_\(domainError.context.apiCode ?? "unknown")"
@@ -68,7 +76,7 @@ class LLAPIServiceWrapper: APIServiceProtocol {
             
         } catch let apiError as APIError {
             // Simple API error (parse error, invalid request, etc.)
-            AppLog.api.error("API error: \(apiError.localizedDescription)")
+            logger.log(type: .error, message: "API error: \(apiError.localizedDescription)", category: .api)
             await AnalyticsManager.shared.track(.apiFailure(
                 endpoint: endpointIDForAnalytics,
                 error: "api_\(apiError.localizedDescription)"
@@ -77,7 +85,7 @@ class LLAPIServiceWrapper: APIServiceProtocol {
             
         } catch {
             // Network or unknown error - map to domain error
-            AppLog.api.error("Network error: \(error.localizedDescription)")
+            logger.log(type: .error, message: "Network error: \(error.localizedDescription)", category: .api)
             await AnalyticsManager.shared.track(.apiFailure(
                 endpoint: endpointIDForAnalytics,
                 error: error.localizedDescription
@@ -117,7 +125,7 @@ class LLAPIServiceWrapper: APIServiceProtocol {
             
         } catch let domainError as APIDomainError {
             // Domain error from error detector (HTTP or application-level)
-            AppLog.api.error("Domain error: \(domainError.userMessage)")
+            logger.log(type: .error, message: "Domain error: \(domainError.userMessage)", category: .api)
             await AnalyticsManager.shared.track(.apiFailure(
                 endpoint: endpointIDForAnalytics,
                 error: "domain_\(domainError.context.apiCode ?? "unknown")"
@@ -126,7 +134,7 @@ class LLAPIServiceWrapper: APIServiceProtocol {
             
         } catch let apiError as APIError {
             // Simple API error (parse error, invalid request, etc.)
-            AppLog.api.error("API error: \(apiError.localizedDescription)")
+            logger.log(type: .error, message: "API error: \(apiError.localizedDescription)", category: .api)
             await AnalyticsManager.shared.track(.apiFailure(
                 endpoint: endpointIDForAnalytics,
                 error: "api_\(apiError.localizedDescription)"
@@ -135,7 +143,7 @@ class LLAPIServiceWrapper: APIServiceProtocol {
             
         } catch {
             // Network or unknown error - map to domain error
-            AppLog.api.error("Network error: \(error.localizedDescription)")
+            logger.log(type: .error, message: "Network error: \(error.localizedDescription)", category: .api)
             await AnalyticsManager.shared.track(.apiFailure(
                 endpoint: endpointIDForAnalytics,
                 error: error.localizedDescription
@@ -150,4 +158,3 @@ class LLAPIServiceWrapper: APIServiceProtocol {
         }
     }
 }
-

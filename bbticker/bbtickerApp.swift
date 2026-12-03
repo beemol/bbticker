@@ -78,7 +78,8 @@ struct bbtickerApp: App {
             registry: registry,
             credentialManager: credentialManager,
             settingsService: settings,
-            urlSession: URLSession.shared
+            urlSession: URLSession.shared,
+            logger: IOSLogger()
         )
         
         // Register dependencies in the container for AppIntents and other global access

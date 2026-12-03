@@ -8,6 +8,23 @@
 import Foundation
 import os
 
+struct IOSLogger: LogsProtocol {
+    private var subsystem = getBundleIdentifier()
+    
+    func log(type: LogType, message: String, category: LogCategory) {
+        switch type {
+        case .error:
+            Logger(subsystem: getBundleIdentifier(), category: category.rawValue).error("\(message)")
+        case .debug:
+            Logger(subsystem: getBundleIdentifier(), category: category.rawValue).debug("\(message)")
+        case .info:
+            Logger(subsystem: getBundleIdentifier(), category: category.rawValue).info("\(message)")
+        }
+        
+    }
+}
+
+@available(*, deprecated, renamed: "IOSLogger", message: "")
 enum AppLog {
     private static let subsystem = getBundleIdentifier()
 
