@@ -77,9 +77,10 @@ struct bbtickerApp: App {
         let apiService = LLAPIServiceWrapper(
             registry: registry,
             credentialManager: credentialManager,
-            settingsService: settings,
             urlSession: URLSession.shared,
-            logger: IOSLogger()
+            exchange: settings.state.exchange,
+            logger: IOSLogger(),
+            analytics: AnalyticsManager.shared
         )
         
         // Register dependencies in the container for AppIntents and other global access

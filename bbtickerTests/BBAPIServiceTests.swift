@@ -29,8 +29,7 @@ class BBAPIServiceTests: XCTestCase {
     
     @MainActor
     private lazy var apiService = LLAPIServiceWrapper(registry: registry,
-        credentialManager: mockCredentialManager,
-        settingsService: mockSettingsService, urlSession: mockURLSession
+                                                      credentialManager: mockCredentialManager, urlSession: mockURLSession, exchange: mockSettingsService.state.exchange
     )
     
 //    override func setUp() async throws {

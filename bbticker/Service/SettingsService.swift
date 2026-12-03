@@ -2,14 +2,6 @@ import Foundation
 import Combine
 import LLCore
 
-extension Exchange {
-    /// Stable identifier for the exchange + environment pair, used as a credential account key.
-    /// Format: "bybit:production", "kucoin:testnet", etc.
-    var envIDString: String {
-        "\(identifier.rawValue):\(environment.rawValue)"
-    }
-}
-
 @MainActor
 protocol SettingsServiceProtocol: ObservableObject {
     var state: SettingsState { get }

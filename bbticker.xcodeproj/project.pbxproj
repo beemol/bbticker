@@ -22,7 +22,8 @@
 		F27A40C630B1CE3900FD2E5D /* LLApiService in Frameworks */ = {isa = PBXBuildFile; productRef = F27A40C530B1CE3900FD2E5D /* LLApiService */; };
 		F28F604A3096FEB400E6737A /* LLCore in Frameworks */ = {isa = PBXBuildFile; productRef = E782C1902EDF087E00733AC6 /* LLCore */; };
 		F2DB62F930BEC31E007E1DCD /* LLDomain in Frameworks */ = {isa = PBXBuildFile; productRef = F2DB62F830BEC31E007E1DCD /* LLDomain */; };
-		F2DB652430C0427A007E1DCD /* LLDomain in Frameworks */ = {isa = PBXBuildFile; productRef = F2DB652330C0427A007E1DCD /* LLDomain */; };
+		F2DB652C30C19BA0007E1DCD /* LLDomain in Frameworks */ = {isa = PBXBuildFile; productRef = F2DB652B30C19BA0007E1DCD /* LLDomain */; };
+		F2DB675130C1AC5E007E1DCD /* LLDomain in Frameworks */ = {isa = PBXBuildFile; productRef = F2DB675030C1AC5E007E1DCD /* LLDomain */; };
 		F3A000000000000000000003 /* CompactBalanceFormatter.swift in Sources */ = {isa = PBXBuildFile; fileRef = F3A000000000000000000004 /* CompactBalanceFormatter.swift */; };
 		F3A000000000000000000006 /* CompactBalanceText.swift in Sources */ = {isa = PBXBuildFile; fileRef = F3A000000000000000000007 /* CompactBalanceText.swift */; };
 /* End PBXBuildFile section */
@@ -203,8 +204,9 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				F2DB675130C1AC5E007E1DCD /* LLDomain in Frameworks */,
 				F271AAFC30970DDA0032FD30 /* LLCore in Frameworks */,
-				F2DB652430C0427A007E1DCD /* LLDomain in Frameworks */,
+				F2DB652C30C19BA0007E1DCD /* LLDomain in Frameworks */,
 				F240514630B1A39000E5D8E5 /* LLApiService in Frameworks */,
 				F27A40C430B1A54700FD2E5D /* LLCore in Frameworks */,
 				E782C1912EDF087E00733AC6 /* LLCore in Frameworks */,
@@ -348,7 +350,8 @@
 				F23B687430B7549900D97795 /* LLPolling */,
 				F252C47330BDA1A400695FBE /* LLDomain */,
 				F2DB62F830BEC31E007E1DCD /* LLDomain */,
-				F2DB652330C0427A007E1DCD /* LLDomain */,
+				F2DB652B30C19BA0007E1DCD /* LLDomain */,
+				F2DB675030C1AC5E007E1DCD /* LLDomain */,
 			);
 			productName = bbticker;
 			productReference = E7C513BE2E16C55700561E15 /* bbticker.app */;
@@ -416,7 +419,7 @@
 				F240514A30B1A41E00E5D8E5 /* XCRemoteSwiftPackageReference "LLApiService" */,
 				F27A40C230B1A54700FD2E5D /* XCRemoteSwiftPackageReference "LLCore" */,
 				F23B687330B7549900D97795 /* XCRemoteSwiftPackageReference "LLPolling" */,
-				F2DB652230C0427A007E1DCD /* XCRemoteSwiftPackageReference "LLDomain" */,
+				F2DB674F30C1AC5E007E1DCD /* XCRemoteSwiftPackageReference "LLDomain" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = E7C513BF2E16C55700561E15 /* Products */;
@@ -1017,12 +1020,12 @@
 				minimumVersion = 0.2.0;
 			};
 		};
-		F2DB652230C0427A007E1DCD /* XCRemoteSwiftPackageReference "LLDomain" */ = {
+		F2DB674F30C1AC5E007E1DCD /* XCRemoteSwiftPackageReference "LLDomain" */ = {
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/beemol/LLDomain.git";
 			requirement = {
 				kind = upToNextMajorVersion;
-				minimumVersion = 0.1.1;
+				minimumVersion = 0.2.0;
 			};
 		};
 /* End XCRemoteSwiftPackageReference section */
@@ -1074,9 +1077,13 @@
 			isa = XCSwiftPackageProductDependency;
 			productName = LLDomain;
 		};
-		F2DB652330C0427A007E1DCD /* LLDomain */ = {
+		F2DB652B30C19BA0007E1DCD /* LLDomain */ = {
 			isa = XCSwiftPackageProductDependency;
-			package = F2DB652230C0427A007E1DCD /* XCRemoteSwiftPackageReference "LLDomain" */;
+			productName = LLDomain;
+		};
+		F2DB675030C1AC5E007E1DCD /* LLDomain */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = F2DB674F30C1AC5E007E1DCD /* XCRemoteSwiftPackageReference "LLDomain" */;
 			productName = LLDomain;
 		};
 		F2E4892230207E8500D6A0E3 /* LLCore */ = {

@@ -20,7 +20,7 @@ struct BBClientReconnectionTests {
     class TestableAPIService: APIServiceProtocol {
         let registry: any LLCore.ExchangeRegistryProtocol = RegistryHelper().getBybitRegistry(signer: IOSSigner())
         
-        func fetchApiKeyInfo(for exchange: LLCore.Exchange) async throws -> any bbticker.ApiKeyInfo {
+        func fetchApiKeyInfo(for exchange: LLCore.Exchange) async throws -> any LLDomain.ApiKeyInfo {
             ApiKeyInfoData(createdAt: Date())
         }
         

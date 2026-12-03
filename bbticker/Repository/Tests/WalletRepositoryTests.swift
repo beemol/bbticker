@@ -8,6 +8,7 @@
 import Testing
 import LLCore
 import LLDomain
+import LLDomain
 @testable import bbticker
 import Foundation
 
@@ -42,7 +43,7 @@ struct WalletRepositoryTests {
 }
 
 class MockWalletRepository: WalletRepositoryProtocol, @unchecked Sendable {
-    func getApiKeyInfo(for exchange: LLCore.Exchange) async throws -> any bbticker.ApiKeyInfo {
+    func getApiKeyInfo(for exchange: LLCore.Exchange) async throws -> any LLDomain.ApiKeyInfo {
         ApiKeyInfoData(createdAt: Date())
     }
     

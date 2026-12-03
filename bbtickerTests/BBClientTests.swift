@@ -997,10 +997,12 @@ final class StableMockNetworkStore: NetworkStoreProtocol {
     }
 }
 
+import LLDomain
+
 class MockAPIService: APIServiceProtocol {
     let registry: any LLCore.ExchangeRegistryProtocol = RegistryHelper().getBybitRegistry(signer: IOSSigner())
     
-    func fetchApiKeyInfo(for exchange: LLCore.Exchange) async throws -> any bbticker.ApiKeyInfo {
+    func fetchApiKeyInfo(for exchange: LLCore.Exchange) async throws -> any LLDomain.ApiKeyInfo {
         ApiKeyInfoData(createdAt: Date())
     }
     
@@ -1060,7 +1062,7 @@ final class ControllableAPIService: APIServiceProtocol {
     var blockFirstCall = true
     private(set) var callCount = 0
 
-    func fetchApiKeyInfo(for exchange: LLCore.Exchange) async throws -> any bbticker.ApiKeyInfo {
+    func fetchApiKeyInfo(for exchange: LLCore.Exchange) async throws -> any LLDomain.ApiKeyInfo {
         ApiKeyInfoData(createdAt: Date())
     }
 

@@ -9,14 +9,6 @@ import Foundation
 import LLCore
 import LLDomain
 
-protocol ApiKeyInfo: Sendable {
-    var expiredAt: Date? { get }
-    var deadlineDay: Int? { get }
-    var createdAt: Date { get }
-}
-
-extension ApiKeyInfoData: ApiKeyInfo { }
-
 enum LoadingState {
     case idle, loading, success, failure
 }

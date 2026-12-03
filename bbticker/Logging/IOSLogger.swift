@@ -7,6 +7,7 @@
 
 import Foundation
 import os
+import LLDomain
 
 struct IOSLogger: LogsProtocol {
     private var subsystem = getBundleIdentifier()
