@@ -1,5 +1,5 @@
 {
-  "originHash" : "ad222c18e90aaae8de364f5faefa936ca02256ecd127053756fb90ca425e1d73",
+  "originHash" : "7d39538772afaf6f816248a3b9ab436a1cb6cdb0816c62e3ae26b73ad1778f8d",
   "pins" : [
     {
       "identity" : "abseil-cpp-binary",
@@ -60,8 +60,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/google/GoogleUtilities.git",
       "state" : {
-        "revision" : "5459ee5603def3db0fe14ca522185f42c48d978e",
-        "version" : "8.1.5"
+        "revision" : "99383563de9881dab42b7e49b684f3a17eff7a8c",
+        "version" : "8.1.6"
       }
     },
     {
@@ -123,8 +123,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/beemol/LLDomain.git",
       "state" : {
-        "revision" : "e5f1906e4d29eddc6948feccc7010b54ed2b2f7a",
-        "version" : "0.2.0"
+        "revision" : "fbfc38e10e3ade6ba23e29185c319561f46fc914",
+        "version" : "0.2.1"
       }
     },
     {
