@@ -20,6 +20,12 @@ struct PendingVaultChange: Codable, Sendable, Equatable {
     let enqueuedAt: Date
 }
 
+/// What we last wrote/applied for a record, kept outside the Keychain.
+struct LocalRecordMetadata: Codable, Sendable, Equatable {
+    let savedAt: Date
+    let exchangeCreatedAt: Date?
+}
+
 struct VaultSyncState: Codable, Sendable, Equatable {
     static let currentFormatVersion = 1
 
@@ -31,6 +37,7 @@ struct VaultSyncState: Codable, Sendable, Equatable {
     /// recordId → last accepted recordVersion.
     var recordVersions: [String: Int64]
     /// Changes not yet acknowledged by the server.
+    var localMetadata: [String: LocalRecordMetadata]
     var pending: [PendingVaultChange]
     var lastPulledAt: Date?
 
@@ -39,6 +46,7 @@ struct VaultSyncState: Codable, Sendable, Equatable {
         cursor: Int64 = 0,
         headVersion: Int64 = 0,
         recordVersions: [String: Int64] = [:],
+        localMetadata: [String: LocalRecordMetadata] = [:],
         pending: [PendingVaultChange] = [],
         lastPulledAt: Date? = nil
     ) {
@@ -46,6 +54,7 @@ struct VaultSyncState: Codable, Sendable, Equatable {
         self.cursor = cursor
         self.headVersion = headVersion
         self.recordVersions = recordVersions
+        self.localMetadata = localMetadata
         self.pending = pending
         self.lastPulledAt = lastPulledAt
     }
@@ -54,11 +63,12 @@ struct VaultSyncState: Codable, Sendable, Equatable {
         recordVersions[recordId] ?? 0
     }
 
-    mutating func recordApplied(_ envelope: VaultRecordEnvelope, headVersion: Int64) {
-        recordVersions[envelope.recordId] = max(
-            recordVersions[envelope.recordId] ?? 0,
-            envelope.recordVersion
-        )
-        self.headVersion = max(self.headVersion, headVersion)
+    mutating func enqueue(_ change: PendingVaultChange) {
+        removePending(recordId: change.recordId)
+        pending.append(change)
+    }
+
+    mutating func removePending(recordId: String) {
+        pending.removeAll { $0.recordId == recordId }
     }
 }

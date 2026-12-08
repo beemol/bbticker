@@ -10,7 +10,7 @@ import Foundation
 import LLApiService
 import LLDomain
 
-protocol VaultAPIClientProtocol {
+protocol VaultAPIClientProtocol: Sendable {
     func createVault() async throws -> VaultMetaResponse
     func upsert(_ envelope: VaultRecordEnvelope) async throws -> UpsertVaultRecordResponse
     func pull(since: Int64, limit: Int) async throws -> VaultPullResponse

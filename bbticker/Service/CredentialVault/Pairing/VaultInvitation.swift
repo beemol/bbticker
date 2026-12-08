@@ -5,6 +5,8 @@
 //  Created by Aleh Fiodarau on 12/8/26.
 //
 
+// a small module that produces/consumes VaultSecrets, behind protocol for extendability
+
 enum VaultPairingError: Error, Equatable {
     case malformed
     case unsupportedVersion(Int)

@@ -8,6 +8,7 @@
 import Foundation
 import LLDomain
 
+// Encode invitation as versioned text so the QR format can evolve independently of VaultSecrets’ storage format
 enum VaultPairingCodec {
     static let prefix = "bbticker-pair:v1:"
 
