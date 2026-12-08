@@ -12,6 +12,29 @@ enum VaultSyncStateStoreError: Error, Equatable {
     case writeFailed
 }
 
+/*
+ push(account):
+     payload  = build from Keychain (+ metadata)
+     version  = state.knownVersion(recordId) + 1
+     loop:
+         envelope = crypto.seal(payload, recordId, version, deleted: payload.isDeleted)
+         client.upsert(envelope)
+         on .conflict(current): version = current + 1; retry (max 3)
+         on network: enqueue PendingVaultChange; stop
+         on success: state.recordVersions[recordId] = response.recordVersion; save state
+
+ pull():
+     response = client.pull(since: state.cursor)
+     guard response.headVersion >= state.headVersion else -> rollback detected
+     for envelope in response.records:
+         payload = decode(crypto.open(envelope))
+         guard payload.account is known, envelope.deleted == payload.isDeleted
+         apply according to freshness (exchangeCreatedAt, then savedAt)
+         state.recordVersions[recordId] = envelope.recordVersion
+     state.cursor = response.cursor; state.headVersion = response.headVersion
+     save state
+ */
+
 protocol VaultSyncStateStoreProtocol: Sendable {
     func load() throws -> VaultSyncState
     func save(_ state: VaultSyncState) throws
