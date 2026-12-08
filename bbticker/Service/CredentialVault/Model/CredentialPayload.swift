@@ -9,9 +9,6 @@ import Foundation
 import LLCore
 
 struct CredentialPayload: Codable, Sendable, Equatable {
-    /// Bump if the payload shape changes incompatibly.
-    let payloadSchemaVersion: Int
-
     let apiKey: String
     let apiSecret: String
     let passphrase: String        // "" means none (canonical form)
@@ -25,8 +22,6 @@ struct CredentialPayload: Codable, Sendable, Equatable {
 }
 
 extension CredentialPayload {
-    static let currentPayloadSchemaVersion = 1
-
     init(
         credentials: Credentials,
         exchangeCreatedAt: Date? = nil,
@@ -35,7 +30,6 @@ extension CredentialPayload {
         lastVerifiedAt: Date? = nil,
         sourceDeviceId: String? = nil
     ) {
-        self.payloadSchemaVersion = Self.currentPayloadSchemaVersion
         self.apiKey = credentials.apiKey
         self.apiSecret = credentials.apiSecret
         self.passphrase = credentials.passphrase ?? ""
