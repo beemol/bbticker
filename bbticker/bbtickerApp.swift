@@ -46,7 +46,9 @@ struct bbtickerApp: App {
     @StateObject private var settingsService: SettingsService
     private let networkMonitor = NetworkStore()
     @StateObject private var remoteConfigManager: RemoteConfigManager
+    @State private var vaultStatusStore: VaultStatusStore
     
+    private let vaultManager: VaultManager
     private let bybitClient: BBClient
     private let settingsViewModel: SettingsViewModel
     #if !APP_STORE
@@ -99,12 +101,26 @@ struct bbtickerApp: App {
         // Wrap them in StateObject
         _settingsService = StateObject(wrappedValue: settings)
         _remoteConfigManager = StateObject(wrappedValue: remoteConfig)
+
+        let vaultStatusStore = VaultStatusStore()
+        _vaultStatusStore = State(initialValue: vaultStatusStore)
+
+        let vaultManager = VaultManager(
+            secretsStore: KeychainVaultSecretsStore(),
+            credentials: credentialManager,
+            urlSession: URLSession.shared,
+            logger: IOSLogger(),
+            analytics: analyticsManager,
+            statusReporter: vaultStatusStore
+        )
+        self.vaultManager = vaultManager
         
         settingsViewModel = SettingsViewModel(
             settingsService: settings,
             credentialManager: credentialManager,
             sharedDataService: SharedDataManager.shared,
-            iapManager: IAPManager.shared
+            iapManager: IAPManager.shared,
+            vault: vaultManager
         )
         
         Task {
@@ -152,8 +168,13 @@ struct bbtickerApp: App {
                 Task {
                     await remoteConfigManager.refreshAllConfigurations()
                 }
+                Task {
+                    await vaultManager.refreshStatus()
+                }
             }
             .environmentObject(settingsService)
+            .environment(vaultStatusStore)
+            .environment(networkMonitor)
         }, label: {
             MenuBarLabelView(
                 walletState: bybitClient.walletState,
@@ -175,6 +196,8 @@ struct bbtickerApp: App {
         
         Window("Settings", id: "settings") {
             SettingsView_macOS(viewModel: settingsViewModel)
+            .environment(vaultStatusStore)
+            .environment(networkMonitor)
             .onAppear {
                 keepWindowOnTop(withTitle: "Settings")
             }
@@ -207,11 +230,16 @@ struct bbtickerApp: App {
             .environmentObject(bybitClient)
             .environmentObject(settingsService)
             .environmentObject(settingsViewModel)
+            .environment(vaultStatusStore)
+            .environment(networkMonitor)
             .onAppear {
                 backgroundTaskManager.scheduleBackgroundTasks()
                 
                 Task {
                     await remoteConfigManager.refreshAllConfigurations()
+                }
+                Task {
+                    await vaultManager.refreshStatus()
                 }
             }
         }

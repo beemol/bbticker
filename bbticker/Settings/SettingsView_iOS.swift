@@ -5,6 +5,8 @@ import LLCore
 struct SettingsView_iOS: View {
     @ObservedObject private var viewModel: SettingsViewModel
     @Environment(\.dismiss) var dismiss
+    @Environment(VaultStatusStore.self) private var vaultStatus
+    @Environment(NetworkStore.self) private var networkMonitor
     @State private var didInitialLoad = false
     @State private var apiCredentialsState: ApiCredentialsState
     @State private var shortcutsStatusMessage: String?
@@ -14,7 +16,8 @@ struct SettingsView_iOS: View {
         self.viewModel = viewModel
         self._apiCredentialsState = State(wrappedValue: ApiCredentialsState(
             settingsService: viewModel.settingsService,
-            credentialManager: viewModel.credentialManager
+            credentialManager: viewModel.credentialManager,
+            vault: viewModel.vault
         ))
     }
 
@@ -25,6 +28,12 @@ struct SettingsView_iOS: View {
                     settingsService: viewModel.settingsService
                 )
                 ApiCredentialsSection (state: apiCredentialsState)
+                VaultStatusSection(
+                    status: vaultStatus.status,
+                    isOnline: networkMonitor.state.isInternetReachable
+                ) {
+                    Task { await viewModel.vault?.syncNow() }
+                }
                 ProSectionView(viewModel: viewModel)
                 //widgetSettingsSection
                 siriSettingsSection

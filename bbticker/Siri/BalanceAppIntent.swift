@@ -7,6 +7,7 @@
 
 import Foundation
 import AppIntents
+import LLDomain
 
 #if !os(macOS)
 struct GetBalanceIntent: AppIntent {
@@ -48,9 +49,10 @@ struct GetBalanceIntent: AppIntent {
         // Fetch balance
         do {
             let apiService = LLAPIServiceWrapper(
-                registry: container.getRegistry(), credentialManager: credentialManager,
-                settingsService: settingsService,
-                urlSession: URLSession.shared
+                registry: container.getRegistry(),
+                credentialManager: credentialManager,
+                urlSession: URLSession.shared,
+                exchange: settingsService.state.exchange
             )
             let walletData = try await apiService.fetchWalletBalanceForCurrentExchange()
             

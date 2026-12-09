@@ -15,10 +15,13 @@ struct ApiCredentialsSection: View {
     @State private var isShowingAlert = false
     
     init(settingsService: any SettingsServiceProtocol,
-         credentialManager: CredentialManagerProtocol) {
+         credentialManager: CredentialManagerProtocol,
+         vault: (any VaultManaging)? = nil) {
+
         self._state = State(wrappedValue: ApiCredentialsState(
             settingsService: settingsService,
-            credentialManager: credentialManager
+            credentialManager: credentialManager,
+            vault: vault
         ))
     }
     

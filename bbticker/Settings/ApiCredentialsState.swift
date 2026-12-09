@@ -40,11 +40,15 @@ final class ApiCredentialsState {
     
     let settingsService: any SettingsServiceProtocol
     let credentialManager: CredentialManagerProtocol
+    let vault: (any VaultManaging)?
     
     init(settingsService: any SettingsServiceProtocol,
-         credentialManager: CredentialManagerProtocol) {
+         credentialManager: CredentialManagerProtocol,
+         vault: (any VaultManaging)? = nil) {
+
         self.settingsService = settingsService
         self.credentialManager = credentialManager
+        self.vault = vault
     }
     
     var canSaveCredentials: Bool {
@@ -79,6 +83,7 @@ final class ApiCredentialsState {
             settingsService.credentialsChanged()
             saveStatus = .success(message: "Credentials saved successfully!")
             await AnalyticsManager.shared.track(.credentialsSaved)
+            vault?.credentialSaved(account: account)   // fire-and-forget
         } else if case let .failed(errorStatus) = status {
             saveStatus = .failure(message: "Failed to save credentials (Error: \(errorStatus)).")
             await AnalyticsManager.shared.track(.keychainError(operation: "save", status: errorStatus))
@@ -97,6 +102,7 @@ final class ApiCredentialsState {
             saveStatus = .success(message: "Credentials deleted!")
             clearFields()
             await AnalyticsManager.shared.track(.credentialsDeleted)
+            vault?.credentialDeleted(account: account)  // fire-and-forget
         } else {
             saveStatus = .failure(message: "Failed to delete credentials (Error: \(status)).")
             await AnalyticsManager.shared.track(.keychainError(operation: "delete", status: status))

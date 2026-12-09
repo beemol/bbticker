@@ -15,7 +15,6 @@ protocol VaultSyncServiceProtocol: Sendable {
     func push(account: String) async throws
     func delete(account: String) async throws
     @discardableResult func pull() async throws -> Int
-    func drainPending() async
 }
 
 actor VaultSyncService: VaultSyncServiceProtocol {
@@ -100,7 +99,7 @@ actor VaultSyncService: VaultSyncServiceProtocol {
         try persist(state)
     }
 
-    /// Shared upload path: seal, send, re-seal on conflict, queue on transient failure.
+    /// Shared upload path: seal, send, re-seal on conflict. Failures are thrown — no outbox.
     private func upload(_ payload: VaultRecordPayload, state: inout VaultSyncState, maxAttempts: Int = 3) async throws {
         let recordId = crypto.recordID(forAccount: payload.account)
         let plaintext = try JSONEncoder().encode(payload)
@@ -117,7 +116,6 @@ actor VaultSyncService: VaultSyncServiceProtocol {
             do {
                 let response = try await client.upsert(envelope)
                 state.recordVersions[recordId] = response.recordVersion
-                state.removePending(recordId: recordId)
                 if let credential = payload.credential {
                     state.localMetadata[recordId] = LocalRecordMetadata(
                         savedAt: credential.savedAt,
@@ -134,31 +132,6 @@ actor VaultSyncService: VaultSyncServiceProtocol {
                     }
                     version = current + 1
                     continue
-                }
-
-                if isTransient(error) {
-                    state.enqueue(
-                        PendingVaultChange(
-                            account: payload.account,
-                            recordId: recordId,
-                            kind: payload.isDeleted ? .delete : .upsert,
-                            enqueuedAt: now()
-                        )
-                    )
-                    try persist(state)
-                }
-                throw error
-            } catch {
-                if error is URLError {
-                    state.enqueue(
-                        PendingVaultChange(
-                            account: payload.account,
-                            recordId: recordId,
-                            kind: payload.isDeleted ? .delete : .upsert,
-                            enqueuedAt: now()
-                        )
-                    )
-                    try persist(state)
                 }
                 throw error
             }
@@ -231,18 +204,8 @@ actor VaultSyncService: VaultSyncServiceProtocol {
                         savedAt: incoming.savedAt,
                         exchangeCreatedAt: incoming.exchangeCreatedAt
                     )
-                    state.removePending(recordId: envelope.recordId)
-                } else {
-                    // Local copy is newer: push it back so the server converges.
-                    state.enqueue(
-                        PendingVaultChange(
-                            account: payload.account,
-                            recordId: envelope.recordId,
-                            kind: .upsert,
-                            enqueuedAt: now()
-                        )
-                    )
                 }
+                // Local copy is newer: keep it. It will be uploaded on the next save.
             } else if let deletedAt = payload.deletedAt {
                 if shouldAcceptDeletion(deletedAt, recordId: envelope.recordId, state: state) {
                     let status = await credentials.deleteCredentials(forAccount: payload.account)
@@ -250,18 +213,8 @@ actor VaultSyncService: VaultSyncServiceProtocol {
                         throw VaultSyncError.credentialDeleteFailed(account: payload.account, status: status)
                     }
                     state.localMetadata.removeValue(forKey: envelope.recordId)
-                    state.removePending(recordId: envelope.recordId)
-                } else {
-                    // Deletion is older than the local credential: restore it.
-                    state.enqueue(
-                        PendingVaultChange(
-                            account: payload.account,
-                            recordId: envelope.recordId,
-                            kind: .upsert,
-                            enqueuedAt: now()
-                        )
-                    )
                 }
+                // Deletion is older than the local credential: keep the local one.
             }
 
             state.recordVersions[envelope.recordId] = envelope.recordVersion
@@ -276,47 +229,8 @@ actor VaultSyncService: VaultSyncServiceProtocol {
         return applied
     }
 
-    // MARK: - Outbox
-
-    /// Drains queued intents one by one. Stops on the first failure: transient
-    /// failures stay queued, permanent ones need the user (re-pair, update, etc.).
-    func drainPending() async {
-        var state = loadState()
-        
-        guard !state.pending.isEmpty else { return }
-
-        for change in state.pending {
-            do {
-                switch change.kind {
-                case .upsert:
-                    if let local = try? await credentials.getCredentials(forAccount: change.account) {
-                        let payload = VaultRecordPayload(
-                            credential: CredentialPayload(
-                                credentials: local,
-                                savedAt: now(),
-                                sourceDeviceId: deviceId
-                            ),
-                            account: change.account
-                        )
-                        try await upload(payload, state: &state)
-                    } else {
-                        // Credential was removed locally after the upsert was queued.
-                        state.removePending(recordId: change.recordId)
-                    }
-                case .delete:
-                    let payload = VaultRecordPayload(
-                        deleting: change.account,
-                        deletedAt: change.enqueuedAt
-                    )
-                    try await upload(payload, state: &state)
-                }
-            } catch {
-                try? persist(state)
-                return
-            }
-        }
-
-        try? persist(state)
+    func lastSyncedAt() -> Date? {
+        loadState().lastPulledAt
     }
 
     // MARK: - Freshness
@@ -357,17 +271,6 @@ actor VaultSyncService: VaultSyncServiceProtocol {
     }
 
     // MARK: - Helpers
-
-    private func isTransient(_ error: VaultTransportError) -> Bool {
-        switch error {
-        case .server(let status, _):
-            return status >= 500
-        case .invalidResponse:
-            return true
-        default:
-            return false
-        }
-    }
 
     /// Missing or incompatible state is reset: cursor 0 means the next pull
     /// re-reads every record, which is safe and idempotent.

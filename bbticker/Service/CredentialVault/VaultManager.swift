@@ -1,8 +1,14 @@
 //
-//  VaultManagerError.swift
+//  VaultManager.swift
 //  bbticker
 //
 //  Created by Aleh Fiodarau on 12/9/26.
+//
+//  Owns vault lifecycle and a deliberately simple sync model:
+//  - one sync task at a time;
+//  - pressing Sync starts it, pressing again cancels it;
+//  - the result is reported once when the task ends;
+//  - no queue, no retry, no offline mode.
 //
 
 import Foundation
@@ -21,9 +27,12 @@ protocol VaultManaging: Sendable {
     func createVault(endpoint: URL, accounts: [String]) async throws
     func join(invitation: String) async throws
     func makeInvitation() async throws -> String
+
+    func refreshStatus() async
+    /// Starts a sync, or cancels the one in progress.
     func syncNow() async
+
     func reset() async throws
-    /// Fire-and-forget hooks used by the UI after local mutations.
     func credentialSaved(account: String)
     func credentialDeleted(account: String)
 }
@@ -38,9 +47,11 @@ actor VaultManager: VaultManaging {
     private let stateStoreFactory: StateStoreFactory
     private let logger: LogsProtocol?
     private let analytics: (any AnalyticsManagerProtocol)?
+    private let statusReporter: (any VaultStatusReporting)?
 
     private var secrets: VaultSecrets?
     private var sync: VaultSyncService?
+    private var syncTask: Task<Void, Never>?
 
     init(
         secretsStore: any VaultSecretsStoreProtocol,
@@ -48,6 +59,7 @@ actor VaultManager: VaultManaging {
         urlSession: URLSessionProtocol,
         logger: LogsProtocol? = nil,
         analytics: (any AnalyticsManagerProtocol)? = nil,
+        statusReporter: (any VaultStatusReporting)? = nil,
         clientFactory: ClientFactory? = nil,
         stateStoreFactory: StateStoreFactory? = nil
     ) {
@@ -55,6 +67,7 @@ actor VaultManager: VaultManaging {
         self.credentials = credentials
         self.logger = logger
         self.analytics = analytics
+        self.statusReporter = statusReporter
         self.clientFactory = clientFactory ?? { connection in
             VaultAPIClient(connection: connection, urlSession: urlSession, logger: logger, analytics: analytics)
         }
@@ -72,52 +85,65 @@ actor VaultManager: VaultManaging {
     func createVault(endpoint: URL, accounts: [String]) async throws {
         guard currentSecrets() == nil else { throw VaultManagerError.alreadyConfigured }
 
-        let masterKey = VaultCrypto.generateMasterKey()
-        let newSecrets = VaultSecrets(
-            vaultId: UUID(),
-            masterKey: masterKey.withUnsafeBytes { Data($0) },
-            authKey: VaultCrypto.generateAuthKey(),
-            endpoint: endpoint
-        )
-        try newSecrets.validate()
+        await report(.syncing)
+        do {
+            let masterKey = VaultCrypto.generateMasterKey()
+            let newSecrets = VaultSecrets(
+                vaultId: UUID(),
+                masterKey: masterKey.withUnsafeBytes { Data($0) },
+                authKey: VaultCrypto.generateAuthKey(),
+                endpoint: endpoint
+            )
+            try newSecrets.validate()
 
-        // Create on the server first; persist locally only once it exists.
-        let client = clientFactory(newSecrets.connection)
-        _ = try await client.createVault()
-        try secretsStore.save(newSecrets)
+            // Server first: a failed request leaves no local half-configuration.
+            let client = clientFactory(newSecrets.connection)
+            _ = try await client.createVault()
+            try secretsStore.save(newSecrets)
 
-        self.secrets = newSecrets
-        let service = try VaultSyncService(
-            secrets: newSecrets,
-            client: client,
-            stateStore: stateStoreFactory(newSecrets.vaultId),
-            credentials: credentials
-        )
-        self.sync = service
+            self.secrets = newSecrets
+            self.sync = try VaultSyncService(
+                secrets: newSecrets,
+                client: client,
+                stateStore: stateStoreFactory(newSecrets.vaultId),
+                credentials: credentials
+            )
 
-        // Upload whatever this device already has.
-        for account in accounts {
-            try? await service.push(account: account)
+            for account in accounts {
+                try await push(account: account)
+            }
+
+            await report(.synced(lastSyncedAt: nil))
+        } catch {
+            await report(.failed(message: Self.userMessage(for: error)))
+            throw error
         }
     }
 
     func join(invitation: String) async throws {
         guard currentSecrets() == nil else { throw VaultManagerError.alreadyConfigured }
 
-        let accepted = try await SharedSecretInvitationAccepter().accept(invitation: invitation)
-        let service = try VaultSyncService(
-            secrets: accepted,
-            client: clientFactory(accepted.connection),
-            stateStore: stateStoreFactory(accepted.vaultId),
-            credentials: credentials
-        )
+        await report(.syncing)
+        do {
+            let accepted = try await SharedSecretInvitationAccepter().accept(invitation: invitation)
+            let service = try VaultSyncService(
+                secrets: accepted,
+                client: clientFactory(accepted.connection),
+                stateStore: stateStoreFactory(accepted.vaultId),
+                credentials: credentials
+            )
 
-        // Verify access before persisting: a bad code must not leave half-configuration.
-        _ = try await service.pull()
-        try secretsStore.save(accepted)
+            // Verify access before persisting: a bad code must not poison the Keychain.
+            _ = try await service.pull()
+            try secretsStore.save(accepted)
 
-        self.secrets = accepted
-        self.sync = service
+            self.secrets = accepted
+            self.sync = service
+            await report(.synced(lastSyncedAt: await lastSyncedAt()))
+        } catch {
+            await report(.failed(message: Self.userMessage(for: error)))
+            throw error
+        }
     }
 
     func makeInvitation() async throws -> String {
@@ -126,50 +152,117 @@ actor VaultManager: VaultManaging {
     }
 
     func reset() async throws {
+        syncTask?.cancel()
+        syncTask = nil
+
         if let secrets {
             try? stateStoreFactory(secrets.vaultId).delete()
         }
         try secretsStore.delete()
+
         secrets = nil
         sync = nil
+
+        await report(.notConfigured)
     }
 
-    // MARK: - Sync hooks
+    // MARK: - Status
+
+    func refreshStatus() async {
+        guard currentSecrets() != nil else {
+            await report(.notConfigured)
+            return
+        }
+        await report(.synced(lastSyncedAt: await lastSyncedAt()))
+    }
+
+    // MARK: - Sync
 
     func syncNow() async {
-        guard let service = try? getSyncService() else { return }
-
-        await service.drainPending()
-        do {
-            _ = try await service.pull()
-        } catch {
-            logger?.log(
-                type: .error,
-                message: "Vault sync failed: \(String(describing: error))",
-                category: .api
-            )
+        // Second press = cancel. The running task reports its final state.
+        if let task = syncTask {
+            task.cancel()
+            return
         }
+
+        guard currentSecrets() != nil else {
+            await report(.notConfigured)
+            return
+        }
+
+        await report(.syncing)
+        let task = Task { await self.performPull() }
+        syncTask = task
+        await task.value
     }
 
-    /// Deliberately nonisolated + non-async so save/delete UI never waits on the network.
+    private func performPull() async {
+        do {
+            let service = try getSyncService()
+            _ = try await service.pull()
+            await report(.synced(lastSyncedAt: .now))
+        } catch {
+            if Task.isCancelled {
+                await report(.synced(lastSyncedAt: await lastSyncedAt()))
+            } else {
+                logger?.log(
+                    type: .error,
+                    message: "Vault sync failed: \(String(describing: error))",
+                    category: .api
+                )
+                await report(.failed(message: Self.userMessage(for: error)))
+            }
+        }
+
+        syncTask = nil
+    }
+
+    // MARK: - Changed credentials
+
+    /// Fire-and-forget: save/delete already happened locally; upload it once.
+    /// No queue: if this fails, the UI reports the failure and the user can save again.
     nonisolated func credentialSaved(account: String) {
-        Task { await self.push(account: account) }
+        Task { await self.uploadSaved(account: account) }
     }
 
     nonisolated func credentialDeleted(account: String) {
-        Task { await self.delete(account: account) }
+        Task { await self.uploadDeleted(account: account) }
+    }
+
+    private func uploadSaved(account: String) async {
+        guard currentSecrets() != nil else { return }
+        do {
+            try await push(account: account)
+        } catch {
+            await report(.failed(message: Self.userMessage(for: error)))
+        }
+    }
+
+    private func uploadDeleted(account: String) async {
+        guard currentSecrets() != nil else { return }
+        do {
+            let service = try getSyncService()
+            try await service.delete(account: account)
+        } catch {
+            await report(.failed(message: Self.userMessage(for: error)))
+        }
+    }
+
+    private func push(account: String) async throws {
+        let service = try getSyncService()
+        try await service.push(account: account)
     }
 
     // MARK: - Internals
 
-    private func push(account: String) async {
-        guard let service = try? getSyncService() else { return }
-        try? await service.push(account: account)
+    private func report(_ status: VaultSyncStatus) async {
+        guard let statusReporter else { return }
+        await statusReporter.report(status)
     }
 
-    private func delete(account: String) async {
-        guard let service = try? getSyncService() else { return }
-        try? await service.delete(account: account)
+    private func lastSyncedAt() async -> Date? {
+        guard let service = try? getSyncService() else { return nil }
+        return await service.lastSyncedAt()
     }
 
     private func currentSecrets() -> VaultSecrets? {
@@ -192,5 +285,37 @@ actor VaultManager: VaultManaging {
         )
         sync = service
         return service
+    }
+
+    private static func userMessage(for error: Error) -> String {
+        if let transport = error as? VaultTransportError {
+            switch transport {
+            case .unauthorized:
+                return "Vault access denied. Re-pair this device."
+            case .notFound:
+                return "Vault not found on the server."
+            case .server:
+                return "Sync server unavailable."
+            case .badURL, .invalidResponse, .decodingFailed, .conflict,
+                 .payloadTooLarge, .rejected, .unsupportedSchema:
+                return "Sync failed."
+            }
+        }
+
+        if let sync = error as? VaultSyncError {
+            switch sync {
+            case .rollbackDetected:
+                return "Server data is older than this device. Sync stopped."
+            case .unsupportedKeyVersion:
+                return "Vault key changed on another device. Re-pair required."
+            default:
+                return "Sync failed."
+            }
+        }
+
+        if error is URLError {
+            return "No connection."
+        }
+        return "Sync failed."
     }
 }

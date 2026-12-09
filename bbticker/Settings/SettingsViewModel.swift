@@ -25,6 +25,7 @@ class SettingsViewModel: ObservableObject {
     
     let settingsService: any SettingsServiceProtocol
     let credentialManager: CredentialManagerProtocol
+    let vault: (any VaultManaging)?
 
     var isProActive: Bool {
         settingsService.state.isProActive
@@ -52,11 +53,18 @@ class SettingsViewModel: ObservableObject {
     
     // MARK: - Initializers
     
-    init(settingsService: any SettingsServiceProtocol, credentialManager: CredentialManagerProtocol, sharedDataService: SharedDataManagerProtocol, iapManager: IAPManagerProtocol) {
+    init(settingsService: any SettingsServiceProtocol,
+        credentialManager: CredentialManagerProtocol,
+        sharedDataService: SharedDataManagerProtocol,
+        iapManager: IAPManagerProtocol,
+        vault: (any VaultManaging)? = nil) {
+
         self.settingsService = settingsService
         self.credentialManager = credentialManager
         self.sharedDataService = sharedDataService
         self.iapManager = iapManager
+        self.vault = vault
+        
         
         Task {
             await performInitialLoad()

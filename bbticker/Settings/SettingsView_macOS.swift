@@ -6,6 +6,8 @@ struct SettingsView_macOS: View {
     @ObservedObject var viewModel: SettingsViewModel
     
     @Environment(\.dismissWindow) private var dismissWindow
+    @Environment(VaultStatusStore.self) private var vaultStatus
+    @Environment(NetworkStore.self) private var networkMonitor
     @State private var isAPIKeyCreationExpanded = false
     @State private var isImportantNotesExpanded = false
     @State private var apiKeySteps: [String] = []
@@ -40,7 +42,17 @@ struct SettingsView_macOS: View {
             // Content
             Form {
                 ExchangeSection(settingsService: viewModel.settingsService)
-                ApiCredentialsSection (settingsService: viewModel.settingsService, credentialManager: viewModel.credentialManager)
+                ApiCredentialsSection (
+                    settingsService: viewModel.settingsService,
+                    credentialManager: viewModel.credentialManager,
+                    vault: viewModel.vault
+                )
+                VaultStatusSection(
+                    status: vaultStatus.status,
+                    isOnline: networkMonitor.state.isInternetReachable
+                ) {
+                    Task { await viewModel.vault?.syncNow() }
+                }
                 apiKeyCreationSection
                 ProSectionView(viewModel: viewModel)
                 analyticsSection
