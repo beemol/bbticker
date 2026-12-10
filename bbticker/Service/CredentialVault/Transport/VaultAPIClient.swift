@@ -16,6 +16,11 @@ protocol VaultAPIClientProtocol: Sendable {
     func pull(since: Int64, limit: Int) async throws -> VaultPullResponse
     func meta() async throws -> VaultMetaResponse
     func deleteVault() async throws
+
+    /// Authenticated: stores/replaces the password-wrapped vault secrets.
+    func putRecoveryBundle(_ bundle: VaultRecoveryBundle) async throws
+    /// Unauthenticated: a new device calls this before it has an auth key.
+    func getRecoveryBundle() async throws -> VaultRecoveryBundle
 }
 
 /// `@unchecked Sendable`: stores an immutable HTTP client; JSON coders are created
@@ -110,10 +115,38 @@ struct VaultAPIClient: VaultAPIClientProtocol, @unchecked Sendable {
         _ = try await http.send(request) // 204, no body to decode
     }
 
+    // MARK: - Recovery
+
+    func putRecoveryBundle(_ bundle: VaultRecoveryBundle) async throws {
+        let body = try JSONEncoder().encode(UpsertVaultRecoveryBundleRequest(bundle: bundle))
+        let request = VaultRequest(
+            method: .put,
+            path: recoveryPath,
+            body: body,
+            endpoint: "vault_recovery_put"
+        )
+        _ = try await http.send(request)
+    }
+
+    func getRecoveryBundle() async throws -> VaultRecoveryBundle {
+        let request = VaultRequest(
+            method: .get,
+            path: recoveryPath,
+            authenticated: false,
+            endpoint: "vault_recovery_get"
+        )
+        let data = try await http.send(request)
+        return try decode(VaultRecoveryBundle.self, from: data)
+    }
+
     // MARK: - Helpers
 
     private var recordsPath: String {
         "v1/vaults/\(vaultId.uuidString)/records"
+    }
+
+    private var recoveryPath: String {
+        "v1/vaults/\(vaultId.uuidString)/recovery"
     }
 
     private func decode<T: Decodable>(_ type: T.Type, from data: Data) throws -> T {

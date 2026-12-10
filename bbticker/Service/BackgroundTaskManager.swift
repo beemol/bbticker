@@ -9,6 +9,7 @@ import Foundation
 import BackgroundTasks
 
 import LLApiService
+import LLDomain
 
 #if !os(macOS)
 
