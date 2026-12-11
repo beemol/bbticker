@@ -24,12 +24,14 @@ struct VaultFlowTests {
         try await deviceA.manager.createVault(
             endpoint: endpoint,
             password: "correct horse battery",
+            code: "k7q29xz4m3pb",
             accounts: ["bybit"]
         )
         let configuredA = await deviceA.manager.isConfigured()
         #expect(configuredA)
 
         let code = try await deviceA.manager.makeVaultCode()
+        #expect(code == "k7q29xz4m3pb")
         try await deviceB.manager.retrieveVault(code: code, password: "correct horse battery")
 
         let configuredB = await deviceB.manager.isConfigured()
@@ -49,7 +51,7 @@ struct VaultFlowTests {
             Credentials(apiKey: "k", apiSecret: "s"),
             forAccount: "bybit"
         )
-        try await deviceA.manager.createVault(endpoint: endpoint, password: "right", accounts: ["bybit"])
+        try await deviceA.manager.createVault(endpoint: endpoint, password: "right", code: "k7q29xz4m3pb", accounts: ["bybit"])
         let code = try await deviceA.manager.makeVaultCode()
 
         do {
@@ -75,7 +77,7 @@ struct VaultFlowTests {
             Credentials(apiKey: "k", apiSecret: "s"),
             forAccount: "bybit"
         )
-        try await deviceA.manager.createVault(endpoint: endpoint, password: "old", accounts: ["bybit"])
+        try await deviceA.manager.createVault(endpoint: endpoint, password: "old", code: "k7q29xz4m3pb", accounts: ["bybit"])
         let code = try await deviceA.manager.makeVaultCode()
 
         try await deviceA.manager.changePassword("new")

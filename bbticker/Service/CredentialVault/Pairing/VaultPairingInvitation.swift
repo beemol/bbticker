@@ -8,10 +8,11 @@
 import Foundation
 
 struct VaultPairingInvitation: Codable, Sendable, Equatable {
-    static let currentVersion = 1
+    static let currentVersion = 2
 
     let version: Int
     let vaultId: UUID
+    let vaultCode: String
     let keyVersion: Int
     let masterKey: Data        // base64 in JSON
     let authKey: String
@@ -24,6 +25,7 @@ extension VaultPairingInvitation {
     init(secrets: VaultSecrets, ttl: TimeInterval = 120) {
         self.version = Self.currentVersion
         self.vaultId = secrets.vaultId
+        self.vaultCode = secrets.vaultCode
         self.keyVersion = secrets.keyVersion
         self.masterKey = secrets.masterKey
         self.authKey = secrets.authKey
@@ -41,6 +43,7 @@ extension VaultPairingInvitation {
         }
         let secrets = VaultSecrets(
             vaultId: vaultId,
+            vaultCode: vaultCode,
             keyVersion: keyVersion,
             masterKey: masterKey,
             authKey: authKey,

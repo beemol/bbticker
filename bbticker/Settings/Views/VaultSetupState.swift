@@ -21,6 +21,7 @@ final class VaultSetupState {
     }
 
     var mode: Mode = .create
+    var createCode = ""
     var password = ""
     var confirmPassword = ""
     var code = ""
@@ -48,7 +49,10 @@ final class VaultSetupState {
     // MARK: - Validation
 
     var canCreate: Bool {
-        !isBusy && !password.isEmpty && password == confirmPassword
+        !isBusy
+            && VaultCode.normalized(createCode) != nil
+            && !password.isEmpty
+            && password == confirmPassword
     }
 
     var canRetrieve: Bool {
@@ -70,7 +74,12 @@ final class VaultSetupState {
         defer { isBusy = false }
 
         do {
-            try await vault.createVault(endpoint: endpoint, password: password, accounts: accounts)
+            try await vault.createVault(
+                endpoint: endpoint,
+                password: password,
+                code: createCode,
+                accounts: accounts
+            )
             clearSecrets()
             return true
         } catch {
@@ -156,6 +165,7 @@ final class VaultSetupState {
     }
 
     private func clearSecrets() {
+        createCode = ""
         password = ""
         confirmPassword = ""
         code = ""

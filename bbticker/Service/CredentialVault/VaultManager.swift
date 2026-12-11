@@ -25,18 +25,19 @@ enum VaultManagerError: Error, Equatable {
     case passwordRequired
     case invalidPassword
     case recoveryUnavailable
+    case codeTaken
 }
 
 protocol VaultManaging: Sendable {
     func isConfigured() async -> Bool
 
-    /// Creates a new vault and uploads the password-wrapped recovery bundle.
-    func createVault(endpoint: URL, password: String, accounts: [String]) async throws
+    /// Creates a new vault with a user-supplied code and uploads the password-wrapped recovery bundle.
+    func createVault(endpoint: URL, password: String, code: String, accounts: [String]) async throws
     /// Restores an existing vault on a new device from a vault code + password.
     func retrieveVault(code: String, password: String) async throws
     /// Re-wraps the recovery bundle with a new password.
     func changePassword(_ password: String) async throws
-    /// Non-secret pointer (vault id + endpoint) to hand to another device.
+    /// Short non-secret code to enter on another device.
     func makeVaultCode() async throws -> String
 
     // Legacy MVK-in-code pairing, kept until the UI is fully on Option B.
@@ -97,15 +98,19 @@ actor VaultManager: VaultManaging {
         currentSecrets() != nil
     }
 
-    func createVault(endpoint: URL, password: String, accounts: [String]) async throws {
+    func createVault(endpoint: URL, password: String, code: String, accounts: [String]) async throws {
         guard currentSecrets() == nil else { throw VaultManagerError.alreadyConfigured }
         guard !password.isEmpty else { throw VaultManagerError.passwordRequired }
+        guard let vaultCode = VaultCode.normalized(code) else {
+            throw VaultManagerError.invalidCode
+        }
 
         await report(.syncing)
         do {
             let masterKey = VaultCrypto.generateMasterKey()
             let newSecrets = VaultSecrets(
-                vaultId: UUID(),
+                vaultId: VaultCode.vaultId(from: vaultCode),
+                vaultCode: vaultCode,
                 masterKey: masterKey.withUnsafeBytes { Data($0) },
                 authKey: VaultCrypto.generateAuthKey(),
                 endpoint: endpoint
@@ -114,7 +119,16 @@ actor VaultManager: VaultManaging {
 
             // Server first: a failed request leaves no local half-configuration.
             let client = clientFactory(newSecrets.connection)
-            _ = try await client.createVault()
+            do {
+                _ = try await client.createVault()
+            } catch let error as VaultTransportError {
+                switch error {
+                case .rejected, .conflict:
+                    throw VaultManagerError.codeTaken
+                default:
+                    throw error
+                }
+            }
 
             // Password-wrapped keys so a second device can retrieve the vault.
             let bundle = try VaultRecoveryCrypto().makeBundle(secrets: newSecrets, password: password)
@@ -147,17 +161,20 @@ actor VaultManager: VaultManaging {
 
         await report(.syncing)
         do {
-            let accessCode: VaultAccessCode
-            do {
-                accessCode = try VaultAccessCodeCodec.decode(code)
-            } catch {
+            guard let normalizedCode = VaultCode.normalized(code) else {
                 throw VaultManagerError.invalidCode
             }
+            let vaultId = VaultCode.vaultId(from: normalizedCode)
 
             // The device has no auth key yet: the recovery GET is unauthenticated.
-            let anonymousClient = clientFactory(accessCode.connection())
+            let connection = VaultConnection(
+                baseURL: VaultConfig.baseURL,
+                vaultId: vaultId,
+                authKey: ""
+            )
+            let anonymousClient = clientFactory(connection)
             let bundle = try await anonymousClient.getRecoveryBundle()
-            guard bundle.vaultId == accessCode.vaultId else {
+            guard bundle.vaultId == vaultId else {
                 throw VaultManagerError.vaultMismatch
             }
 
@@ -207,7 +224,7 @@ actor VaultManager: VaultManaging {
 
     func makeVaultCode() async throws -> String {
         guard let secrets = currentSecrets() else { throw VaultManagerError.notConfigured }
-        return try VaultAccessCodeCodec.encode(VaultAccessCode(secrets: secrets))
+        return secrets.vaultCode
     }
 
     func join(invitation: String) async throws {
@@ -385,15 +402,13 @@ actor VaultManager: VaultManaging {
                 return "Wrong password."
             case .recoveryUnavailable:
                 return "This vault can't be opened. Recovery data is damaged."
+            case .codeTaken:
+                return "That vault code is already in use. Choose another."
             case .alreadyConfigured:
                 return "A vault is already configured."
             case .notConfigured:
                 return "Vault is not configured."
             }
-        }
-
-        if error is VaultAccessCodeError {
-            return "Invalid vault code."
         }
 
         if let recovery = error as? VaultRecoveryCryptoError {

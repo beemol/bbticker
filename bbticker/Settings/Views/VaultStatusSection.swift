@@ -14,7 +14,6 @@ struct VaultStatusSection: View {
 
     @State private var isConfigured = false
     @State private var state: VaultSetupState
-    @State private var isShowingCode = false
     @State private var isShowingChangePassword = false
     @State private var isShowingResetConfirm = false
 
@@ -62,9 +61,6 @@ struct VaultStatusSection: View {
             Text("Sync API keys across your own devices. The server stores only encrypted data.")
                 .font(.caption)
         }
-        .sheet(isPresented: $isShowingCode) {
-            VaultCodeSheet(code: state.vaultCode ?? "")
-        }
         .sheet(isPresented: $isShowingChangePassword) {
             VaultChangePasswordForm(state: state)
         }
@@ -82,6 +78,11 @@ struct VaultStatusSection: View {
         }
         .task(id: status) {
             isConfigured = await vault?.isConfigured() ?? false
+        }
+        .task(id: isConfigured) {
+            if isConfigured {
+                _ = await state.loadCode()
+            }
         }
     }
 
@@ -107,6 +108,22 @@ struct VaultStatusSection: View {
 
     private var managementActions: some View {
         VStack(alignment: .leading, spacing: 8) {
+            Text("Vault code")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+
+            HStack(spacing: 8) {
+                Text(state.vaultCode ?? "…")
+                    .font(.system(.footnote, design: .monospaced))
+                    .textSelection(.enabled)
+                Spacer()
+                if let code = state.vaultCode {
+                    ShareLink(item: code) {
+                        Image(systemName: "square.and.arrow.up")
+                    }
+                }
+            }
+
             Button(action: onSync) {
                 Label(
                     isSyncing ? "Cancel Sync" : "Sync Now",
@@ -114,17 +131,6 @@ struct VaultStatusSection: View {
                 )
             }
             .disabled(!isOnline && !isSyncing)
-
-            Button {
-                Task {
-                    if await state.loadCode() {
-                        isShowingCode = true
-                    }
-                }
-            } label: {
-                Label("Show Vault Code", systemImage: "qrcode")
-            }
-            .disabled(state.isBusy)
 
             Button {
                 isShowingChangePassword = true
@@ -208,13 +214,26 @@ private struct VaultSetupForm: View {
 
             switch state.mode {
             case .create:
+                TextField("Vault code", text: $state.createCode)
+                    .autocorrectionDisabled()
+
+                Text("At least 12 lowercase letters or digits. You'll type this on your other device.")
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+
+                if !state.createCode.isEmpty, VaultCode.normalized(state.createCode) == nil {
+                    Text("Use only a–z and 0–9, at least 12 characters.")
+                        .font(.caption2)
+                        .foregroundStyle(.red)
+                }
+
                 SecureField("Vault password", text: $state.password)
                 SecureField("Confirm password", text: $state.confirmPassword)
 
                 Button {
                     Task { await state.create() }
                 } label: {
-                    Label("Create Vault", systemImage: "lock.badge.plus")
+                    Label("Create Vault", systemImage: "lock.shield")
                 }
                 .disabled(!isOnline || !state.canCreate)
 
@@ -243,40 +262,6 @@ private struct VaultSetupForm: View {
 }
 
 // MARK: - Sheets
-
-private struct VaultCodeSheet: View {
-    let code: String
-    @Environment(\.dismiss) private var dismiss
-
-    var body: some View {
-        NavigationStack {
-            VStack(alignment: .leading, spacing: 12) {
-                Text("Enter this code and your vault password on the other device.")
-                    .font(.callout)
-
-                Text(code)
-                    .font(.system(.footnote, design: .monospaced))
-                    .textSelection(.enabled)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-
-                HStack {
-                    ShareLink(item: code) {
-                        Label("Share", systemImage: "square.and.arrow.up")
-                    }
-                    Spacer()
-                }
-            }
-            .padding()
-            .navigationTitle("Vault Code")
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Done") { dismiss() }
-                }
-            }
-        }
-        .frame(minWidth: 360, minHeight: 220)
-    }
-}
 
 private struct VaultChangePasswordForm: View {
     @Bindable var state: VaultSetupState

@@ -11,6 +11,7 @@ import LLDomain
 
 enum VaultSecretsError: Error, Equatable {
     case unsupportedFormat(Int)
+    case invalidVaultCode
     case invalidMasterKey
     case invalidAuthKey
     case invalidKeyVersion
@@ -18,10 +19,11 @@ enum VaultSecretsError: Error, Equatable {
 
 /// Everything needed to talk to and decrypt a vault. Stored in the Keychain
 struct VaultSecrets: Codable, Sendable, Equatable {
-    static let currentFormatVersion = 1
+    static let currentFormatVersion = 2
 
     let formatVersion: Int
     let vaultId: UUID
+    let vaultCode: String
     let keyVersion: Int
     /// 32 raw bytes. This is the MVK — the key that actually seals credentials.
     let masterKey: Data
@@ -32,6 +34,7 @@ struct VaultSecrets: Codable, Sendable, Equatable {
 
     init(
         vaultId: UUID,
+        vaultCode: String,
         keyVersion: Int = 1,
         masterKey: Data,
         authKey: String,
@@ -40,6 +43,7 @@ struct VaultSecrets: Codable, Sendable, Equatable {
     ) {
         self.formatVersion = Self.currentFormatVersion
         self.vaultId = vaultId
+        self.vaultCode = vaultCode
         self.keyVersion = keyVersion
         self.masterKey = masterKey
         self.authKey = authKey
@@ -50,6 +54,9 @@ struct VaultSecrets: Codable, Sendable, Equatable {
     func validate() throws {
         guard formatVersion == Self.currentFormatVersion else {
             throw VaultSecretsError.unsupportedFormat(formatVersion)
+        }
+        guard VaultCode.normalized(vaultCode) != nil else {
+            throw VaultSecretsError.invalidVaultCode
         }
         guard masterKey.count == 32 else {
             throw VaultSecretsError.invalidMasterKey

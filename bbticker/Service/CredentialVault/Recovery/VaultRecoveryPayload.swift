@@ -13,10 +13,11 @@ enum VaultRecoveryPayloadError: Error, Equatable {
 }
 
 struct VaultRecoveryPayload: Codable, Sendable, Equatable {
-    static let currentSchemaVersion = 1
+    static let currentSchemaVersion = 2
 
     let schemaVersion: Int
     let vaultId: UUID
+    let vaultCode: String
     let keyVersion: Int
     /// 32 raw bytes (MVK).
     let masterKey: Data
@@ -28,6 +29,7 @@ struct VaultRecoveryPayload: Codable, Sendable, Equatable {
     init(secrets: VaultSecrets) {
         self.schemaVersion = Self.currentSchemaVersion
         self.vaultId = secrets.vaultId
+        self.vaultCode = secrets.vaultCode
         self.keyVersion = secrets.keyVersion
         self.masterKey = secrets.masterKey
         self.authKey = secrets.authKey
@@ -49,6 +51,7 @@ struct VaultRecoveryPayload: Codable, Sendable, Equatable {
     func makeSecrets() throws -> VaultSecrets {
         VaultSecrets(
             vaultId: vaultId,
+            vaultCode: vaultCode,
             keyVersion: keyVersion,
             masterKey: masterKey,
             authKey: authKey,
