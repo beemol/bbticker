@@ -11,6 +11,16 @@ import LLApiService
 import LLCore
 import LLDomain
 
+enum VaultSyncError: Error, Equatable {
+    case conflictRetriesExhausted(recordId: String)
+    case unsupportedKeyVersion(recordId: String, found: Int)
+    case recordOpenFailed(recordId: String)
+    case invalidPayload(recordId: String)
+    case payloadMismatch(recordId: String)
+    case credentialWriteFailed(account: String, status: OSStatus)
+    case credentialDeleteFailed(account: String, status: OSStatus)
+}
+
 protocol VaultSyncServiceProtocol: Sendable {
     func push(account: String) async throws
     func delete(account: String) async throws
@@ -24,9 +34,6 @@ actor VaultSyncService: VaultSyncServiceProtocol {
     private let credentials: any CredentialManagerProtocol
     private let deviceId: String
     private let now: @Sendable () -> Date
-
-    /// Write-through cache of the JSON state file.
-    private var cachedState: VaultSyncState?
 
     init(
         secrets: VaultSecrets,
@@ -62,7 +69,7 @@ actor VaultSyncService: VaultSyncServiceProtocol {
                 logger: logger,
                 analytics: analytics
             ),
-            stateStore: FileVaultSyncStateStore(vaultId: secrets.vaultId),
+            stateStore: UserDefaultsVaultSyncStateStore(vaultId: secrets.vaultId),
             credentials: credentials,
             deviceId: deviceId,
             now: now
@@ -72,8 +79,6 @@ actor VaultSyncService: VaultSyncServiceProtocol {
     // MARK: - Push
 
     func push(account: String) async throws {
-        var state = loadState()
-
         guard let local = try? await credentials.getCredentials(forAccount: account) else {
             // Nothing local to upload. Deletions are requested explicitly via `delete`.
             return
@@ -88,22 +93,23 @@ actor VaultSyncService: VaultSyncServiceProtocol {
             account: account
         )
 
-        try await upload(payload, state: &state)
-        try persist(state)
+        var versions = stateStore.load()
+        try await upload(payload, versions: &versions)
+        stateStore.save(versions)
     }
 
     func delete(account: String) async throws {
-        var state = loadState()
         let payload = VaultRecordPayload(deleting: account, deletedAt: now())
-        try await upload(payload, state: &state)
-        try persist(state)
+        var versions = stateStore.load()
+        try await upload(payload, versions: &versions)
+        stateStore.save(versions)
     }
 
     /// Shared upload path: seal, send, re-seal on conflict. Failures are thrown — no outbox.
-    private func upload(_ payload: VaultRecordPayload, state: inout VaultSyncState, maxAttempts: Int = 3) async throws {
+    private func upload(_ payload: VaultRecordPayload, versions: inout [String: Int64], maxAttempts: Int = 3) async throws {
         let recordId = crypto.recordID(forAccount: payload.account)
         let plaintext = try JSONEncoder().encode(payload)
-        var version = state.knownVersion(forRecord: recordId) + 1
+        var version = (versions[recordId] ?? 0) + 1
 
         for attempt in 1...maxAttempts {
             let envelope = try crypto.seal(
@@ -115,15 +121,7 @@ actor VaultSyncService: VaultSyncServiceProtocol {
 
             do {
                 let response = try await client.upsert(envelope)
-                state.recordVersions[recordId] = response.recordVersion
-                if let credential = payload.credential {
-                    state.localMetadata[recordId] = LocalRecordMetadata(
-                        savedAt: credential.savedAt,
-                        exchangeCreatedAt: credential.exchangeCreatedAt
-                    )
-                } else {
-                    state.localMetadata.removeValue(forKey: recordId)
-                }
+                versions[recordId] = response.recordVersion
                 return
             } catch let error as VaultTransportError {
                 if case .conflict(let current) = error {
@@ -144,26 +142,20 @@ actor VaultSyncService: VaultSyncServiceProtocol {
 
     @discardableResult
     func pull() async throws -> Int {
-        var state = loadState()
-        let response = try await client.pull(since: state.cursor, limit: 500)
-
-        // A server restored from an old backup must not silently resurrect deleted keys.
-        guard response.headVersion >= state.headVersion else {
-            throw VaultSyncError.rollbackDetected(
-                knownHead: state.headVersion,
-                serverHead: response.headVersion
-            )
-        }
+        var versions = stateStore.load()
+        // Full pull: vaults hold a handful of records, and the stored versions
+        // filter out the ones we've already applied.
+        let response = try await client.pull(since: 0, limit: 500)
 
         var applied = 0
 
         for envelope in response.records {
-            // Already applied (or a newer local write exists).
-            guard envelope.recordVersion > state.knownVersion(forRecord: envelope.recordId) else {
+            // Already applied.
+            guard envelope.recordVersion > (versions[envelope.recordId] ?? 0) else {
                 continue
             }
             guard envelope.keyVersion == crypto.keyVersion else {
-                // Rotation isn't implemented yet; fail loudly instead of skipping and advancing the cursor.
+                // Rotation isn't implemented yet; fail loudly instead of skipping it.
                 throw VaultSyncError.unsupportedKeyVersion(
                     recordId: envelope.recordId,
                     found: envelope.keyVersion
@@ -190,106 +182,28 @@ actor VaultSyncService: VaultSyncServiceProtocol {
             }
 
             if let incoming = payload.credential {
-                if shouldAccept(incoming, recordId: envelope.recordId, state: state) {
-                    let result = await credentials.saveCredentials(
-                        key: incoming.apiKey,
-                        secret: incoming.apiSecret,
-                        passphrase: incoming.passphrase,
-                        forAccount: payload.account
-                    )
-                    if case .failed(let status) = result {
-                        throw VaultSyncError.credentialWriteFailed(account: payload.account, status: status)
-                    }
-                    state.localMetadata[envelope.recordId] = LocalRecordMetadata(
-                        savedAt: incoming.savedAt,
-                        exchangeCreatedAt: incoming.exchangeCreatedAt
-                    )
+                let result = await credentials.saveCredentials(
+                    key: incoming.apiKey,
+                    secret: incoming.apiSecret,
+                    passphrase: incoming.passphrase,
+                    forAccount: payload.account
+                )
+                if case .failed(let status) = result {
+                    throw VaultSyncError.credentialWriteFailed(account: payload.account, status: status)
                 }
-                // Local copy is newer: keep it. It will be uploaded on the next save.
-            } else if let deletedAt = payload.deletedAt {
-                if shouldAcceptDeletion(deletedAt, recordId: envelope.recordId, state: state) {
-                    let status = await credentials.deleteCredentials(forAccount: payload.account)
-                    if status != errSecSuccess && status != errSecItemNotFound {
-                        throw VaultSyncError.credentialDeleteFailed(account: payload.account, status: status)
-                    }
-                    state.localMetadata.removeValue(forKey: envelope.recordId)
+            } else if payload.deletedAt != nil {
+                let status = await credentials.deleteCredentials(forAccount: payload.account)
+                if status != errSecSuccess && status != errSecItemNotFound {
+                    throw VaultSyncError.credentialDeleteFailed(account: payload.account, status: status)
                 }
-                // Deletion is older than the local credential: keep the local one.
             }
 
-            state.recordVersions[envelope.recordId] = envelope.recordVersion
+            versions[envelope.recordId] = envelope.recordVersion
             applied += 1
         }
 
-        state.cursor = response.cursor
-        state.headVersion = max(state.headVersion, response.headVersion)
-        state.lastPulledAt = now()
-        try persist(state)
+        stateStore.save(versions)
 
         return applied
-    }
-
-    func lastSyncedAt() -> Date? {
-        loadState().lastPulledAt
-    }
-
-    // MARK: - Freshness
-
-    private func shouldAccept(
-        _ incoming: CredentialPayload,
-        recordId: String,
-        state: VaultSyncState
-    ) -> Bool {
-        guard let local = state.localMetadata[recordId] else {
-            return true // nothing local to compare: accept
-        }
-
-        // Exchange creation date is authoritative when both sides have it.
-        if let localCreated = local.exchangeCreatedAt,
-           let incomingCreated = incoming.exchangeCreatedAt,
-           localCreated != incomingCreated {
-            return incomingCreated > localCreated
-        }
-
-        // Otherwise fall back to local save time.
-        if local.savedAt != incoming.savedAt {
-            return incoming.savedAt > local.savedAt
-        }
-
-        return true
-    }
-
-    private func shouldAcceptDeletion(
-        _ deletedAt: Date,
-        recordId: String,
-        state: VaultSyncState
-    ) -> Bool {
-        guard let local = state.localMetadata[recordId] else {
-            return true
-        }
-        return deletedAt >= local.savedAt
-    }
-
-    // MARK: - Helpers
-
-    /// Missing or incompatible state is reset: cursor 0 means the next pull
-    /// re-reads every record, which is safe and idempotent.
-    private func loadState() -> VaultSyncState {
-        if let cachedState { return cachedState }
-        do {
-            let loaded = try stateStore.load()
-            cachedState = loaded
-            return loaded
-        } catch {
-            try? stateStore.delete()
-            let fresh = VaultSyncState()
-            cachedState = fresh
-            return fresh
-        }
-    }
-
-    private func persist(_ state: VaultSyncState) throws {
-        try stateStore.save(state)
-        cachedState = state
     }
 }

@@ -87,7 +87,7 @@ actor VaultManager: VaultManaging {
             VaultAPIClient(connection: connection, urlSession: urlSession, logger: logger, analytics: analytics)
         }
         self.stateStoreFactory = stateStoreFactory ?? { vaultId in
-            FileVaultSyncStateStore(vaultId: vaultId)
+            UserDefaultsVaultSyncStateStore(vaultId: vaultId)
         }
     }
 
@@ -185,7 +185,7 @@ actor VaultManager: VaultManaging {
             try secretsStore.save(recovered)
             self.secrets = recovered
             self.sync = service
-            await report(.synced(lastSyncedAt: await lastSyncedAt()))
+            await report(.synced(lastSyncedAt: .now))
         } catch {
             await report(.failed(message: Self.userMessage(for: error)))
             throw error
@@ -229,7 +229,7 @@ actor VaultManager: VaultManaging {
 
             self.secrets = accepted
             self.sync = service
-            await report(.synced(lastSyncedAt: await lastSyncedAt()))
+            await report(.synced(lastSyncedAt: .now))
         } catch {
             await report(.failed(message: Self.userMessage(for: error)))
             throw error
@@ -246,7 +246,7 @@ actor VaultManager: VaultManaging {
         syncTask = nil
 
         if let secrets {
-            try? stateStoreFactory(secrets.vaultId).delete()
+            stateStoreFactory(secrets.vaultId).delete()
         }
         try secretsStore.delete()
 
@@ -263,7 +263,7 @@ actor VaultManager: VaultManaging {
             await report(.notConfigured)
             return
         }
-        await report(.synced(lastSyncedAt: await lastSyncedAt()))
+        await report(.synced(lastSyncedAt: nil))
     }
 
     // MARK: - Sync
@@ -293,7 +293,7 @@ actor VaultManager: VaultManaging {
             await report(.synced(lastSyncedAt: .now))
         } catch {
             if Task.isCancelled {
-                await report(.synced(lastSyncedAt: await lastSyncedAt()))
+                await report(.synced(lastSyncedAt: nil))
             } else {
                 logger?.log(
                     type: .error,
@@ -350,11 +350,6 @@ actor VaultManager: VaultManaging {
         await statusReporter.report(status)
     }
 
-    private func lastSyncedAt() async -> Date? {
-        guard let service = try? getSyncService() else { return nil }
-        return await service.lastSyncedAt()
-    }
-
     private func currentSecrets() -> VaultSecrets? {
         if let secrets { return secrets }
         let loaded = try? secretsStore.load()
@@ -377,7 +372,7 @@ actor VaultManager: VaultManaging {
         return service
     }
 
-    private static func userMessage(for error: Error) -> String {
+    static func userMessage(for error: Error) -> String {
         if let manager = error as? VaultManagerError {
             switch manager {
             case .invalidCode:
@@ -427,8 +422,6 @@ actor VaultManager: VaultManaging {
 
         if let sync = error as? VaultSyncError {
             switch sync {
-            case .rollbackDetected:
-                return "Server data is older than this device. Sync stopped."
             case .unsupportedKeyVersion:
                 return "Vault key changed on another device. Re-pair required."
             default:

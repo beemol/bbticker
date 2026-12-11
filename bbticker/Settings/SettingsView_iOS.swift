@@ -30,7 +30,9 @@ struct SettingsView_iOS: View {
                 ApiCredentialsSection (state: apiCredentialsState)
                 VaultStatusSection(
                     status: vaultStatus.status,
-                    isOnline: networkMonitor.state.isInternetReachable
+                    isOnline: networkMonitor.state.isInternetReachable,
+                    vault: viewModel.vault,
+                    accounts: viewModel.vaultAccounts
                 ) {
                     Task { await viewModel.vault?.syncNow() }
                 }

@@ -8,6 +8,18 @@
 import Foundation
 import Observation
 
+enum VaultSyncStatus: Equatable, Sendable {
+    case notConfigured
+    case syncing
+    case synced(lastSyncedAt: Date?)
+    case failed(message: String)
+}
+
+/// UI facing vault status
+protocol VaultStatusReporting: Sendable {
+    func report(_ status: VaultSyncStatus) async
+}
+
 @MainActor
 @Observable
 final class VaultStatusStore: VaultStatusReporting {

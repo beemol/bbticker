@@ -38,23 +38,23 @@ final class InMemoryVaultSecretsStore: VaultSecretsStoreProtocol, @unchecked Sen
 
 final class InMemoryVaultSyncStateStore: VaultSyncStateStoreProtocol, @unchecked Sendable {
     private let lock = NSLock()
-    private var state = VaultSyncState()
+    private var versions: [String: Int64] = [:]
 
-    func load() throws -> VaultSyncState {
+    func load() -> [String: Int64] {
         lock.lock()
         defer { lock.unlock() }
-        return state
+        return versions
     }
 
-    func save(_ state: VaultSyncState) throws {
+    func save(_ versions: [String: Int64]) {
         lock.lock()
         defer { lock.unlock() }
-        self.state = state
+        self.versions = versions
     }
 
-    func delete() throws {
+    func delete() {
         lock.lock()
         defer { lock.unlock() }
-        state = VaultSyncState()
+        versions = [:]
     }
 }

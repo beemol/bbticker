@@ -49,7 +49,9 @@ struct SettingsView_macOS: View {
                 )
                 VaultStatusSection(
                     status: vaultStatus.status,
-                    isOnline: networkMonitor.state.isInternetReachable
+                    isOnline: networkMonitor.state.isInternetReachable,
+                    vault: viewModel.vault,
+                    accounts: viewModel.vaultAccounts
                 ) {
                     Task { await viewModel.vault?.syncNow() }
                 }

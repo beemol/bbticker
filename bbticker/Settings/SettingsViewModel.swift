@@ -34,6 +34,17 @@ class SettingsViewModel: ObservableObject {
     var exchange: Exchange {
         settingsService.state.exchange
     }
+
+    /// Candidate credential keys to push when creating a vault.
+    /// Accounts without stored credentials are simply skipped by the sync.
+    var vaultAccounts: [String] {
+        let environments: [APIEnvironment] = [.production, .testnet, .demo]
+        return settingsService.availableExchanges.flatMap { identifier in
+            environments.map { environment in
+                Exchange(identifier, environment: environment, wallet: .unified).envIDString
+            }
+        }
+    }
     
     var exchangeBaseURLString: String {
         settingsService.exchangeConfiguration?.baseURL ?? ""

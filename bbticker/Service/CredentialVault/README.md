@@ -18,7 +18,7 @@ flowchart LR
     CM[CredentialManager] <--> SY
     SY --> CR["VaultCrypto seal/open"] --> AC[VaultAPIClient] --> HC[VaultHTTPClient]
     HC -->|"ciphertext only"| DB[(Server)]
-    SY <--> ST[("VaultSyncState file")]
+    SY <--> ST[("Versions in UserDefaults")]
 ```
 
 Push: Keychain → `VaultRecordPayload` → JSON → seal → `PUT`.
