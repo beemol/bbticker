@@ -71,8 +71,8 @@ struct bbtickerApp: App {
         let registry = RegistryHelper().getRegistry(for: [.bybit: IOSSigner(), .primexbt: PrimeXBTSigner()])
         
         // Create dependencies as local variables
-        //let credentialManager = CredentialManager(keychainHelper: KeychainHelper.shared)
-        let credentialManager = InMemoryCredentialManager()
+        let credentialManager = CredentialManager(keychainHelper: KeychainHelper.shared)
+        //let credentialManager = InMemoryCredentialManager()
         let settings = SettingsService(exchangeRegistry: registry)
         let analyticsManager = AnalyticsManager.shared
         let remoteConfig = RemoteConfigManager()
@@ -108,19 +108,19 @@ struct bbtickerApp: App {
         
         // Mock vault: in-process backend, no network. For a Keychain-free run,
         // also make `credentialManager` an `InMemoryCredentialManager` above.
-        let vaultManager = VaultMockStack.makeManager(
-            credentials: credentialManager,
-            statusReporter: vaultStatusStore
-        )
-
-//        let vaultManager = VaultManager(
-//            secretsStore: KeychainVaultSecretsStore(),
+//        let vaultManager = VaultMockStack.makeManager(
 //            credentials: credentialManager,
-//            urlSession: URLSession.shared,
-//            logger: IOSLogger(),
-//            analytics: analyticsManager,
 //            statusReporter: vaultStatusStore
 //        )
+
+        let vaultManager = VaultManager(
+            secretsStore: KeychainVaultSecretsStore(),
+            credentials: credentialManager,
+            urlSession: URLSession.shared,
+            logger: IOSLogger(),
+            analytics: analyticsManager,
+            statusReporter: vaultStatusStore
+        )
         self.vaultManager = vaultManager
         
         settingsViewModel = SettingsViewModel(

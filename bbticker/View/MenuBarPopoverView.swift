@@ -299,6 +299,9 @@ class Mocks {
     }
     
     class MockRemoteConfigManager: RemoteConfigManagerProtocol {
+        func getDomainAddress() -> String? {
+            return "http://127.0.0.1:8080"
+        }
         
         var killSwitchConfig: (isDisabled: Bool, message: String) = (false, "Test message")
         var donationWalletConfig: String? = nil

@@ -6,7 +6,7 @@ import FirebaseRemoteConfig
 
 // MARK: - Remote Config Manager Protocol
 
-@MainActor
+//@MainActor
 protocol RemoteConfigManagerProtocol {
     /// Fetches all remote config data in background and caches it locally
     func refreshAllConfigurations() async
@@ -19,11 +19,12 @@ protocol RemoteConfigManagerProtocol {
     
     /// Sets up default values for all configurations
     func setupDefaults()
+    
+    func getDomainAddress() -> String?
 }
 
 // MARK: - Remote Config Manager Implementation
 class RemoteConfigManager: RemoteConfigManagerProtocol, ObservableObject {
-    
     private var remoteConfig: RemoteConfig? = nil
     
     // MARK: - Version-based Kill Switch Support
@@ -44,6 +45,7 @@ class RemoteConfigManager: RemoteConfigManagerProtocol, ObservableObject {
     private enum ConfigKeys: String, CaseIterable {
         case killSwitch = "kill_switch"
         case donationWalletConfig = "donation_wallets_config"
+        case domainAddress = "domain_address"
         
         // Define the expected type for each key
         enum ValueType {
@@ -56,6 +58,8 @@ class RemoteConfigManager: RemoteConfigManagerProtocol, ObservableObject {
                 return .stringOptional // Only cache if not empty
             case .donationWalletConfig:
                 return .stringOptional // Only cache if not empty
+            case .domainAddress:
+                return .stringOptional
             }
         }
         
@@ -158,6 +162,7 @@ class RemoteConfigManager: RemoteConfigManagerProtocol, ObservableObject {
         // print("RemoteConfigManager: Set Firebase Remote Config defaults")
     }
     
+    @MainActor
     func refreshAllConfigurations() async {
         guard FirebaseBootstrap.isConfigured else { return }
         
@@ -182,6 +187,12 @@ class RemoteConfigManager: RemoteConfigManagerProtocol, ObservableObject {
         } catch {
             AppLog.remoteConfig.error("Error fetching remote config: \(error)")
         }
+    }
+    
+    func getDomainAddress() -> String? {
+        guard let remoteValue = remoteConfig?[ConfigKeys.domainAddress.rawValue] else { return nil }
+        
+        return remoteValue.stringValue
     }
     
 //    func getVersionedKillSwitchConfig() -> (isDisabled: Bool, message: String) {
@@ -248,6 +259,10 @@ class RemoteConfigManager: RemoteConfigManagerProtocol, ObservableObject {
 // MARK: - Mock Implementation for Testing
 
 class MockRemoteConfigManager: RemoteConfigManagerProtocol {
+    func getDomainAddress() -> String? {
+        return "http://127.0.0.1:8080"
+    }
+    
     
     var shouldFailRefresh = false
     var mockKillSwitchJSON: String = """
