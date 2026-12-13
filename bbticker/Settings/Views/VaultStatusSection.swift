@@ -14,7 +14,6 @@ struct VaultStatusSection: View {
 
     @State private var isConfigured = false
     @State private var state: VaultSetupState
-    @State private var isShowingChangePassword = false
     @State private var isShowingResetConfirm = false
 
     init(
@@ -58,9 +57,6 @@ struct VaultStatusSection: View {
         } footer: {
             Text("Sync API keys across your own devices. The server stores only encrypted data.")
                 .font(.caption)
-        }
-        .sheet(isPresented: $isShowingChangePassword) {
-            VaultChangePasswordForm(state: state)
         }
         .confirmationDialog(
             "Reset the vault on this device?",
@@ -129,13 +125,6 @@ struct VaultStatusSection: View {
                 )
             }
             .disabled(!isOnline && !isSyncing)
-
-            Button {
-                isShowingChangePassword = true
-            } label: {
-                Label("Change Password", systemImage: "key")
-            }
-            .disabled(!isOnline || state.isBusy)
 
             Button(role: .destructive) {
                 isShowingResetConfirm = true
@@ -215,7 +204,7 @@ private struct VaultSetupForm: View {
                 TextField("Vault code", text: $state.createCode)
                     .autocorrectionDisabled()
 
-                Text("At least 12 lowercase letters or digits. You'll type this on your other device.")
+                Text("This code is the only way to open the vault on another device. At least 12 lowercase letters or digits.")
                     .font(.caption2)
                     .foregroundStyle(.secondary)
 
@@ -224,9 +213,6 @@ private struct VaultSetupForm: View {
                         .font(.caption2)
                         .foregroundStyle(.red)
                 }
-
-                SecureField("Vault password", text: $state.password)
-                SecureField("Confirm password", text: $state.confirmPassword)
 
                 Button {
                     Task { await state.create() }
@@ -238,8 +224,6 @@ private struct VaultSetupForm: View {
             case .retrieve:
                 TextField("Vault code", text: $state.code)
                     .autocorrectionDisabled()
-
-                SecureField("Vault password", text: $state.password)
 
                 Button {
                     Task { await state.retrieve() }
@@ -256,45 +240,5 @@ private struct VaultSetupForm: View {
             }
         }
         .onChange(of: state.mode) { _, _ in state.clearError() }
-    }
-}
-
-// MARK: - Sheets
-
-private struct VaultChangePasswordForm: View {
-    @Bindable var state: VaultSetupState
-    @Environment(\.dismiss) private var dismiss
-
-    var body: some View {
-        NavigationStack {
-            Form {
-                SecureField("New password", text: $state.newPassword)
-                SecureField("Confirm new password", text: $state.confirmNewPassword)
-
-                if let message = state.errorMessage {
-                    Text(message)
-                        .font(.caption)
-                        .foregroundStyle(.red)
-                }
-
-                Button {
-                    Task {
-                        if await state.changePassword() {
-                            dismiss()
-                        }
-                    }
-                } label: {
-                    Label("Change Password", systemImage: "key")
-                }
-                .disabled(!state.canChangePassword)
-            }
-            .navigationTitle("Change Vault Password")
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") { dismiss() }
-                }
-            }
-        }
-        .frame(minWidth: 340, minHeight: 240)
     }
 }

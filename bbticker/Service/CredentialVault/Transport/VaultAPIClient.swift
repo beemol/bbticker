@@ -17,7 +17,7 @@ protocol VaultAPIClientProtocol: Sendable {
     func meta() async throws -> VaultMetaResponse
     func deleteVault() async throws
 
-    /// Authenticated: stores/replaces the password-wrapped vault secrets.
+    /// Authenticated: stores/replaces the code-wrapped vault secrets.
     func putRecoveryBundle(_ bundle: VaultRecoveryBundle) async throws
     /// Unauthenticated: a new device calls this before it has an auth key.
     func getRecoveryBundle() async throws -> VaultRecoveryBundle

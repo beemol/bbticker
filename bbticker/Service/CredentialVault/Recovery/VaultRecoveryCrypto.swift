@@ -2,8 +2,8 @@
 //  VaultRecoveryCrypto.swift
 //  bbticker
 //
-//  Password-wrapped vault secrets (vault code + password).
-//  The password never leaves the device; the server only stores the sealed bundle.
+//  Code-wrapped vault secrets. The vault code is the only secret; it never
+//  leaves the device, and the server stores only the sealed bundle.
 //
 
 import Foundation
@@ -17,7 +17,7 @@ enum VaultRecoveryCryptoError: Error, Equatable {
     case invalidBundle(VaultRecoveryBundleError)
     case keyDerivationFailed(Int32)
     case randomGenerationFailed(OSStatus)
-    case invalidPassword
+    case authenticationFailed
     case invalidPayload
 }
 
@@ -29,7 +29,7 @@ struct VaultRecoveryCrypto {
 
     func makeBundle(
         secrets: VaultSecrets,
-        password: String,
+        passphrase: String,
         iterations: Int = VaultKDFParameters.defaultPBKDF2Iterations,
         salt: Data? = nil
     ) throws -> VaultRecoveryBundle {
@@ -41,7 +41,7 @@ struct VaultRecoveryCrypto {
             salt: Base64URL.encode(saltData),
             iterations: iterations
         )
-        let kek = try deriveKey(password: password, salt: saltData, iterations: iterations)
+        let kek = try deriveKey(passphrase: passphrase, salt: saltData, iterations: iterations)
         let aad = additionalAuthenticatedData(
             vaultId: secrets.vaultId,
             kdf: kdf,
@@ -71,7 +71,7 @@ struct VaultRecoveryCrypto {
 
     // MARK: - Unlock
 
-    func unlock(bundle: VaultRecoveryBundle, password: String) throws -> VaultSecrets {
+    func unlock(bundle: VaultRecoveryBundle, passphrase: String) throws -> VaultSecrets {
         do {
             try bundle.validate()
         } catch let error as VaultRecoveryBundleError {
@@ -94,7 +94,7 @@ struct VaultRecoveryCrypto {
             throw VaultRecoveryCryptoError.invalidBundle(.invalidSealedPayload)
         }
 
-        let kek = try deriveKey(password: password, salt: salt, iterations: iterations)
+        let kek = try deriveKey(passphrase: passphrase, salt: salt, iterations: iterations)
         let aad = additionalAuthenticatedData(
             vaultId: bundle.vaultId,
             kdf: bundle.kdf,
@@ -111,8 +111,8 @@ struct VaultRecoveryCrypto {
             )
             plaintext = try AES.GCM.open(box, using: kek, authenticating: aad)
         } catch {
-            // Wrong password, tampered bundle, or mismatched AAD.
-            throw VaultRecoveryCryptoError.invalidPassword
+            // Wrong code, tampered bundle, or mismatched AAD.
+            throw VaultRecoveryCryptoError.authenticationFailed
         }
 
         let payload: VaultRecoveryPayload
@@ -136,21 +136,21 @@ struct VaultRecoveryCrypto {
 
     // MARK: - KDF
 
-    private func deriveKey(password: String, salt: Data, iterations: Int) throws -> SymmetricKey {
-        // Normalize so the same typed password always yields the same bytes.
-        let normalized = password.precomposedStringWithCompatibilityMapping
-        let passwordBytes = Array(normalized.utf8CString)
-        let passwordLength = passwordBytes.count - 1 // exclude NUL
+    private func deriveKey(passphrase: String, salt: Data, iterations: Int) throws -> SymmetricKey {
+        // Normalize so the same typed code always yields the same bytes.
+        let normalized = passphrase.precomposedStringWithCompatibilityMapping
+        let passphraseBytes = Array(normalized.utf8CString)
+        let passphraseLength = passphraseBytes.count - 1 // exclude NUL
 
         var derived = [UInt8](repeating: 0, count: Self.keyByteCount)
 
         let status = derived.withUnsafeMutableBytes { derivedBuffer in
             salt.withUnsafeBytes { saltBuffer in
-                passwordBytes.withUnsafeBufferPointer { passwordBuffer in
+                passphraseBytes.withUnsafeBufferPointer { passphraseBuffer in
                     CCKeyDerivationPBKDF(
                         CCPBKDFAlgorithm(kCCPBKDF2),
-                        passwordBuffer.baseAddress,
-                        passwordLength,
+                        passphraseBuffer.baseAddress,
+                        passphraseLength,
                         saltBuffer.bindMemory(to: UInt8.self).baseAddress,
                         salt.count,
                         CCPseudoRandomAlgorithm(kCCPRFHmacAlgSHA256),

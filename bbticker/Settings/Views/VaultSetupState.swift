@@ -1,8 +1,8 @@
 import Foundation
 import Observation
 
-/// Backing state for `VaultStatusSection`. Owns the password/code fields and
-/// the async vault actions; the view only presents it.
+/// Backing state for `VaultStatusSection`. Owns the code fields and the async
+/// vault actions; the view only presents it.
 @MainActor
 @Observable
 final class VaultSetupState {
@@ -22,11 +22,7 @@ final class VaultSetupState {
 
     var mode: Mode = .create
     var createCode = ""
-    var password = ""
-    var confirmPassword = ""
     var code = ""
-    var newPassword = ""
-    var confirmNewPassword = ""
 
     private(set) var isBusy = false
     private(set) var errorMessage: String?
@@ -46,20 +42,11 @@ final class VaultSetupState {
     // MARK: - Validation
 
     var canCreate: Bool {
-        !isBusy
-            && VaultCode.normalized(createCode) != nil
-            && !password.isEmpty
-            && password == confirmPassword
+        !isBusy && VaultCode.normalized(createCode) != nil
     }
 
     var canRetrieve: Bool {
-        !isBusy
-            && !password.isEmpty
-            && !code.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-    }
-
-    var canChangePassword: Bool {
-        !isBusy && !newPassword.isEmpty && newPassword == confirmNewPassword
+        !isBusy && VaultCode.normalized(code) != nil
     }
 
     // MARK: - Actions
@@ -71,11 +58,7 @@ final class VaultSetupState {
         defer { isBusy = false }
 
         do {
-            try await vault.createVault(
-                password: password,
-                code: createCode,
-                accounts: accounts
-            )
+            try await vault.createVault(code: createCode, accounts: accounts)
             clearSecrets()
             return true
         } catch {
@@ -91,7 +74,7 @@ final class VaultSetupState {
         defer { isBusy = false }
 
         do {
-            try await vault.retrieveVault(code: code, password: password)
+            try await vault.retrieveVault(code: code)
             clearSecrets()
             return true
         } catch {
@@ -108,23 +91,6 @@ final class VaultSetupState {
 
         do {
             vaultCode = try await vault.makeVaultCode()
-            return true
-        } catch {
-            errorMessage = VaultManager.userMessage(for: error)
-            return false
-        }
-    }
-
-    @discardableResult
-    func changePassword() async -> Bool {
-        guard let vault else { return false }
-        begin()
-        defer { isBusy = false }
-
-        do {
-            try await vault.changePassword(newPassword)
-            newPassword = ""
-            confirmNewPassword = ""
             return true
         } catch {
             errorMessage = VaultManager.userMessage(for: error)
@@ -162,10 +128,6 @@ final class VaultSetupState {
 
     private func clearSecrets() {
         createCode = ""
-        password = ""
-        confirmPassword = ""
         code = ""
-        newPassword = ""
-        confirmNewPassword = ""
     }
 }

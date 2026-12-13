@@ -3,7 +3,7 @@
 //  bbticker
 //
 //  User-chosen vault code: lowercase letters and digits, at least 12 chars.
-//  It identifies the vault; the password protects its contents.
+//  It both identifies and unlocks the vault.
 //
 
 import Foundation
@@ -26,8 +26,8 @@ enum VaultCode {
         return lowered
     }
 
-    /// Deterministic UUID so the server needs no code lookup. The password
-    /// protects the payload; the code only locates it.
+    /// Deterministic UUID so the server needs no code lookup. The code itself
+    /// is the KDF passphrase that unwraps the recovery bundle.
     static func vaultId(from code: String) -> UUID {
         let normalized = normalized(code) ?? code
         let digest = SHA256.hash(data: Data("bbticker.vault.code.v1:\(normalized)".utf8))
