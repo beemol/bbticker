@@ -19,7 +19,7 @@ enum VaultSecretsError: Error, Equatable {
 
 /// Everything needed to talk to and decrypt a vault. Stored in the Keychain
 struct VaultSecrets: Codable, Sendable, Equatable {
-    static let currentFormatVersion = 2
+    static let currentFormatVersion = 1
 
     let formatVersion: Int
     let vaultId: UUID
@@ -29,17 +29,13 @@ struct VaultSecrets: Codable, Sendable, Equatable {
     let masterKey: Data
     /// base64url of 32 bytes. Bearer token for the server; cannot decrypt anything.
     let authKey: String
-    let endpoint: URL
-    let createdAt: Date
 
     init(
         vaultId: UUID,
         vaultCode: String,
         keyVersion: Int = 1,
         masterKey: Data,
-        authKey: String,
-        endpoint: URL,
-        createdAt: Date = .now
+        authKey: String
     ) {
         self.formatVersion = Self.currentFormatVersion
         self.vaultId = vaultId
@@ -47,8 +43,6 @@ struct VaultSecrets: Codable, Sendable, Equatable {
         self.keyVersion = keyVersion
         self.masterKey = masterKey
         self.authKey = authKey
-        self.endpoint = endpoint
-        self.createdAt = createdAt
     }
 
     func validate() throws {

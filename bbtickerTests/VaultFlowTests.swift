@@ -6,8 +6,6 @@ import LLDomain
 
 @Suite("Vault flow with mocked data")
 struct VaultFlowTests {
-    private let endpoint = URL(string: "https://vault.test.invalid")!
-
     @Test("A second device retrieves the vault and its credentials")
     func retrieveOnSecondDevice() async throws {
         let server = InMemoryVaultServer()
@@ -22,7 +20,6 @@ struct VaultFlowTests {
         await deviceA.credentials.seed(credentials, forAccount: "bybit")
 
         try await deviceA.manager.createVault(
-            endpoint: endpoint,
             password: "correct horse battery",
             code: "k7q29xz4m3pb",
             accounts: ["bybit"]
@@ -51,7 +48,7 @@ struct VaultFlowTests {
             Credentials(apiKey: "k", apiSecret: "s"),
             forAccount: "bybit"
         )
-        try await deviceA.manager.createVault(endpoint: endpoint, password: "right", code: "k7q29xz4m3pb", accounts: ["bybit"])
+        try await deviceA.manager.createVault(password: "right", code: "k7q29xz4m3pb", accounts: ["bybit"])
         let code = try await deviceA.manager.makeVaultCode()
 
         do {
@@ -77,7 +74,7 @@ struct VaultFlowTests {
             Credentials(apiKey: "k", apiSecret: "s"),
             forAccount: "bybit"
         )
-        try await deviceA.manager.createVault(endpoint: endpoint, password: "old", code: "k7q29xz4m3pb", accounts: ["bybit"])
+        try await deviceA.manager.createVault(password: "old", code: "k7q29xz4m3pb", accounts: ["bybit"])
         let code = try await deviceA.manager.makeVaultCode()
 
         try await deviceA.manager.changePassword("new")

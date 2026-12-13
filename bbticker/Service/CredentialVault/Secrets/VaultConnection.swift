@@ -15,6 +15,6 @@ struct VaultConnection: Sendable, Equatable {
 
 extension VaultSecrets {
     var connection: VaultConnection {
-        VaultConnection(baseURL: endpoint, vaultId: vaultId, authKey: authKey)
+        VaultConnection(baseURL: VaultConfig.baseURL, vaultId: vaultId, authKey: authKey)
     }
 }

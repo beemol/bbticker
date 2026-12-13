@@ -32,7 +32,7 @@ protocol VaultManaging: Sendable {
     func isConfigured() async -> Bool
 
     /// Creates a new vault with a user-supplied code and uploads the password-wrapped recovery bundle.
-    func createVault(endpoint: URL, password: String, code: String, accounts: [String]) async throws
+    func createVault(password: String, code: String, accounts: [String]) async throws
     /// Restores an existing vault on a new device from a vault code + password.
     func retrieveVault(code: String, password: String) async throws
     /// Re-wraps the recovery bundle with a new password.
@@ -98,7 +98,7 @@ actor VaultManager: VaultManaging {
         currentSecrets() != nil
     }
 
-    func createVault(endpoint: URL, password: String, code: String, accounts: [String]) async throws {
+    func createVault(password: String, code: String, accounts: [String]) async throws {
         guard currentSecrets() == nil else { throw VaultManagerError.alreadyConfigured }
         guard !password.isEmpty else { throw VaultManagerError.passwordRequired }
         guard let vaultCode = VaultCode.normalized(code) else {
@@ -112,8 +112,7 @@ actor VaultManager: VaultManaging {
                 vaultId: VaultCode.vaultId(from: vaultCode),
                 vaultCode: vaultCode,
                 masterKey: masterKey.withUnsafeBytes { Data($0) },
-                authKey: VaultCrypto.generateAuthKey(),
-                endpoint: endpoint
+                authKey: VaultCrypto.generateAuthKey()
             )
             try newSecrets.validate()
 

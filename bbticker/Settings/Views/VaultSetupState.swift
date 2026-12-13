@@ -34,16 +34,13 @@ final class VaultSetupState {
 
     private let vault: (any VaultManaging)?
     private let accounts: [String]
-    private let endpoint: URL
 
     init(
         vault: (any VaultManaging)?,
-        accounts: [String],
-        endpoint: URL = VaultConfig.baseURL
+        accounts: [String]
     ) {
         self.vault = vault
         self.accounts = accounts
-        self.endpoint = endpoint
     }
 
     // MARK: - Validation
@@ -75,7 +72,6 @@ final class VaultSetupState {
 
         do {
             try await vault.createVault(
-                endpoint: endpoint,
                 password: password,
                 code: createCode,
                 accounts: accounts

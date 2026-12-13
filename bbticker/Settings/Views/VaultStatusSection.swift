@@ -22,7 +22,6 @@ struct VaultStatusSection: View {
         isOnline: Bool,
         vault: (any VaultManaging)?,
         accounts: [String] = [],
-        endpoint: URL = VaultConfig.baseURL,
         onSync: @escaping () -> Void
     ) {
         self.status = status
@@ -31,8 +30,7 @@ struct VaultStatusSection: View {
         self.onSync = onSync
         self._state = State(wrappedValue: VaultSetupState(
             vault: vault,
-            accounts: accounts,
-            endpoint: endpoint
+            accounts: accounts
         ))
     }
 
