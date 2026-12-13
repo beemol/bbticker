@@ -49,7 +49,12 @@ final class DependencyContainer {
         // Fallback: create new instance if not registered yet
         // This can happen if AppIntent is called before app fully initializes
         AppLog.service.warning("ExchangeRegistry not registered, creating fallback instance")
-        let fallback = RegistryHelper().getRegistry(for: [.bybit: IOSSigner(), .primexbt: PrimeXBTSigner()])
+        let fallback = RegistryHelper().getRegistry(for: [
+            .bybit: IOSSigner(),
+            .primexbtUSDT: PrimeXBTSigner(),
+            .primexbtUSDC: PrimeXBTSigner(),
+            .primexbtUSD: PrimeXBTSigner()
+        ])
         self.exchangeRegistry = fallback
         return fallback
     }

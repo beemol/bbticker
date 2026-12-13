@@ -114,8 +114,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/beemol/LLCore.git",
       "state" : {
-        "revision" : "e1de97922dc5c9d289037d10fee87de6f326b9cc",
-        "version" : "0.2.0"
+        "revision" : "b3d193f3769e878cca16f69665c54cded8127291",
+        "version" : "0.2.2"
       }
     },
     {
@@ -123,8 +123,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/beemol/LLDomain.git",
       "state" : {
-        "revision" : "ebd72bb49e655f41bf7740053dab1461353579af",
-        "version" : "0.2.2"
+        "revision" : "8ed4832e7d803a757b49c9c14d5b47edd156c2b5",
+        "version" : "0.2.5"
       }
     },
     {

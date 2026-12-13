@@ -68,7 +68,12 @@ struct bbtickerApp: App {
         }
         #endif
         
-        let registry = RegistryHelper().getRegistry(for: [.bybit: IOSSigner(), .primexbt: PrimeXBTSigner()])
+        let registry = RegistryHelper().getRegistry(for: [
+            .bybit: IOSSigner(),
+            .primexbtUSDT: PrimeXBTSigner(),
+            .primexbtUSDC: PrimeXBTSigner(),
+            .primexbtUSD: PrimeXBTSigner()
+        ])
         
         // Create dependencies as local variables
         let credentialManager = CredentialManager(keychainHelper: KeychainHelper.shared)

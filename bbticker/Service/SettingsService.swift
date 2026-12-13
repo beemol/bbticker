@@ -152,29 +152,42 @@ final class SettingsService: SettingsServiceProtocol {
         save(newExchange: state.exchange)
     }
     
-    /// Returns an exchange with supported wallet type and environment, falling back to safe values otherwise.
+    /// Returns an exchange with a wallet type and environment the exchange
+    /// supports, falling back to safe values otherwise.
     private func normalized(_ exchange: Exchange) -> Exchange {
         var result = exchange
-        
-        if availableWalletTypes.contains(result.walletType) == false {
+
+        let walletTypes = supportedWalletTypes(for: result.identifier)
+        if walletTypes.contains(result.walletType) == false {
             AppLog.settings.warning("Attempted to set unsupported wallet type. Falling back to a safe one.")
-            if let first = availableWalletTypes.first {
-                result = Exchange(result.identifier, environment: result.environment, wallet: first)
+            // Prefer the unified account so switching between exchanges lands on
+            // the primary wallet rather than an arbitrary first entry.
+            if let fallback = walletTypes.first(where: { $0 == .unified }) ?? walletTypes.first {
+                result = Exchange(result.identifier, environment: result.environment, wallet: fallback)
             } else {
                 result = Exchange(.bybit, environment: result.environment, wallet: .unified)
             }
         }
-        
-        if availableAPIEnvironments.contains(result.environment) == false {
+
+        let environments = supportedEnvironments(for: result.identifier)
+        if environments.contains(result.environment) == false {
             AppLog.settings.warning("Attempted to set unsupported environment. Falling back to a safe one.")
-            if let first = availableAPIEnvironments.first {
+            if let first = environments.first {
                 result = Exchange(result.identifier, environment: first, wallet: result.walletType)
             } else {
                 result = Exchange(result.identifier, environment: .production, wallet: result.walletType)
             }
         }
-        
+
         return result
+    }
+
+    private func supportedWalletTypes(for identifier: ExchangeIdentifier) -> [WalletType] {
+        exchangeRegistry.capabilities(for: identifier)?.availableWalletTypes ?? [.spot]
+    }
+
+    private func supportedEnvironments(for identifier: ExchangeIdentifier) -> [APIEnvironment] {
+        exchangeRegistry.capabilities(for: identifier)?.availableEnvironments ?? [.production]
     }
     
     private func save(newExchange: Exchange) {

@@ -27,7 +27,7 @@ extension Exchange {
             return Color.mint
         case .binance:
             return Color.yellow
-        case .primexbt:
+        case .primexbtUSDT, .primexbtUSDC, .primexbtUSD:
             return Color.blue
         default:
             return Color.primary
@@ -38,7 +38,7 @@ extension Exchange {
 // Convenient computed properties
 public extension Exchange {
     // For backward compatibility with ApiRequestable
-    var displayName: String { identifier.rawValue }
+    var displayName: String { identifier.displayName }
 }
 
 #if canImport(FirebaseCore)

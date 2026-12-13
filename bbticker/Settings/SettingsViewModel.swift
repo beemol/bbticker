@@ -254,7 +254,7 @@ struct APIKeySteps: Codable {
 extension SettingsViewModel {
     /// Loads API key creation steps for a given exchange from Firebase Remote Config, or falls back to local file
     func loadAPIKeySteps() -> APIKeySteps? {
-        let exchange = settingsService.state.exchange.displayName
+        let exchange = settingsService.state.exchange.identifier.rawValue
         
         if FirebaseBootstrap.isConfigured {
             let remoteConfig = RemoteConfig.remoteConfig()

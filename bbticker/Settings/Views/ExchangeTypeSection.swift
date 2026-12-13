@@ -19,7 +19,7 @@ struct ExchangeSection: View {
                     Text("Exchange")
                     Picker("", selection: settingsService.selectedExchangeBinding) {
                         ForEach(settingsService.availableExchanges, id: \.self) { exchangeName in
-                                Text(exchangeName.rawValue.capitalized).tag(exchangeName)
+                                Text(exchangeName.displayName).tag(exchangeName)
                             }
                     }
                     .pickerStyle(.menu)
@@ -59,7 +59,7 @@ struct ExchangeSection: View {
                     }
                     .popover(isPresented: $isShowingExchangeInfoPopover, arrowEdge: .top) {
                         VStack(alignment: .leading, spacing: 8) {
-                            Text("API details for \(exchange.displayName.capitalized)")
+                            Text("API details for \(exchange.displayName)")
                                 .font(.headline)
                             Divider()
                             Text("Base URL")

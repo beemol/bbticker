@@ -92,7 +92,7 @@ struct SettingsView_macOS: View {
         }
         .popover(isPresented: $isShowingExchangeInfoPopover, arrowEdge: .top) {
             VStack(alignment: .leading, spacing: 8) {
-                Text("API details for \(viewModel.exchange.displayName.capitalized)")
+                Text("API details for \(viewModel.exchange.displayName)")
                     .font(.headline)
                 Divider()
                 Text("Base URL")
