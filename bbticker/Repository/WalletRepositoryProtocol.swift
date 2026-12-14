@@ -42,6 +42,16 @@ final class WalletRepository: WalletRepositoryProtocol {
         if credentials.apiKey.isEmpty || credentials.apiSecret.isEmpty {
             throw APIDomainError.missingOrInvalidParams(context: APIErrorContext(exchange: exchange.identifier))
         }
+
+        // Not every exchange exposes a key-info route (PrimeXBT has none), so
+        // there is no expiry to query. Report the key as active instead of
+        // issuing a request that cannot be built.
+        let supportsKeyInfo = apiService.registry
+            .capabilities(for: exchange.identifier)?
+            .endpoints[.apiKeyInfo] != nil
+        guard supportsKeyInfo else {
+            return ApiKeyInfoData(createdAt: Date())
+        }
         
         let data = try await apiService.fetchApiKeyInfo(for: exchange)
         return data

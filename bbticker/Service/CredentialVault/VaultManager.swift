@@ -403,8 +403,11 @@ actor VaultManager: VaultManaging {
                 return "Vault access denied. Re-pair this device."
             case .notFound:
                 return "Vault not found on the server."
-            case .server:
-                return "Sync server unavailable."
+            case .server(let status, let code):
+                if let code {
+                    return "Sync server unavailable (HTTP \(status), \(code))."
+                }
+                return "Sync server unavailable (HTTP \(status))."
             case .badURL, .invalidResponse, .decodingFailed, .conflict,
                  .payloadTooLarge, .rejected, .unsupportedSchema:
                 return "Sync failed."

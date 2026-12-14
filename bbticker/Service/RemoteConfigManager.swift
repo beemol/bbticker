@@ -149,7 +149,7 @@ class RemoteConfigManager: RemoteConfigManagerProtocol, ObservableObject {
         guard FirebaseBootstrap.isConfigured else { return }
         
         let settings = RemoteConfigSettings()
-        settings.minimumFetchInterval = 3600 // 0 for immediate fetching for testing
+        settings.minimumFetchInterval = 0 // 0 for immediate fetching for testing
         remoteConfig?.configSettings = settings
     }
     

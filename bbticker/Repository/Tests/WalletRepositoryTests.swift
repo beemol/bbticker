@@ -75,3 +75,67 @@ class MockWalletRepository: WalletRepositoryProtocol, @unchecked Sendable {
         return WalletData(totalEquity: 123.45, walletBalance: 54.321)
     }
 }
+
+// MARK: - Key-info route
+
+@MainActor
+struct KeyInfoRouteTests {
+
+    final class StubAPIService: APIServiceProtocol {
+        let registry: any ExchangeRegistryProtocol
+        private(set) var apiKeyInfoCalls = 0
+
+        init(registry: any ExchangeRegistryProtocol) {
+            self.registry = registry
+        }
+
+        func fetchApiKeyInfo(for exchange: Exchange) async throws -> any ApiKeyInfo {
+            apiKeyInfoCalls += 1
+            return ApiKeyInfoData(deadlineDay: 15, createdAt: Date())
+        }
+
+        func fetchWalletBalance(for exchange: Exchange) async throws -> WalletData {
+            fatalError("Not used in these tests")
+        }
+
+        func fetchWalletBalanceForCurrentExchange() async throws -> WalletData {
+            fatalError("Not used in these tests")
+        }
+    }
+
+    private func repository(
+        for identifier: ExchangeIdentifier,
+        signer: RequestSigner
+    ) async -> (WalletRepository, StubAPIService) {
+        let api = StubAPIService(registry: RegistryHelper().getRegistry(for: [identifier: signer]))
+        let credentials = InMemoryCredentialManager()
+        await credentials.seed(
+            Credentials(apiKey: "key", apiSecret: "secret"),
+            forAccount: Exchange(identifier, wallet: .unified).envIDString
+        )
+        return (WalletRepository(credentialManager: credentials, apiService: api), api)
+    }
+
+    @Test("PrimeXBT has no key-info route, so the request is skipped")
+    func testPrimeXBTKeyInfoSkipped() async throws {
+        let (repository, api) = await repository(for: .primexbtUSDC, signer: PrimeXBTSigner())
+        let exchange = Exchange(.primexbtUSDC, wallet: .unified)
+
+        let info = try await repository.getApiKeyInfo(for: exchange)
+
+        #expect(info.deadlineDay == nil)
+        #expect(info.expiredAt == nil)
+        #expect(api.apiKeyInfoCalls == 0)
+    }
+
+    @Test("Exchanges with a key-info route still use it")
+    func testBybitKeyInfoRequested() async throws {
+        let (repository, api) = await repository(for: .bybit, signer: IOSSigner())
+        let exchange = Exchange(.bybit, wallet: .unified)
+
+        let info = try await repository.getApiKeyInfo(for: exchange)
+
+        #expect(info.deadlineDay == 15)
+        #expect(api.apiKeyInfoCalls == 1)
+    }
+}
