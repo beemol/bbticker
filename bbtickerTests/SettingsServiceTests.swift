@@ -61,10 +61,10 @@ final class SettingsServiceTests: XCTestCase {
         let mock = MockUserDataStorage()
         let service = SettingsService(storage: mock, exchangeRegistry: RegistryHelper().getBybitRegistry(signer: IOSSigner()))
 
-        service.setExchange(Exchange(.kucoin, wallet: .futures))
+        service.setExchange(Exchange(.kucoin, wallet: .spot))
 
-        XCTAssertEqual(service.state.exchange, Exchange(.kucoin, wallet: .futures))
-        XCTAssertEqual(mock.value(forKey: "selected_exchange_type") as? String, "kucoin:futures:production")
+        XCTAssertEqual(service.state.exchange, Exchange(.kucoin, wallet: .spot))
+        XCTAssertEqual(mock.value(forKey: "selected_exchange_type") as? String, "kucoin:spot:production")
     }
 
     func testSetUpdateFrequencyUnlocked_SavesValue() {
