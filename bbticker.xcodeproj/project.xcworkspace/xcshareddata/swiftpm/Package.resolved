@@ -1,5 +1,5 @@
 {
-  "originHash" : "570775f3b3bc99d389dab388cd64ba7e18a5614e91d6cc985807aa26be8bd933",
+  "originHash" : "ad222c18e90aaae8de364f5faefa936ca02256ecd127053756fb90ca425e1d73",
   "pins" : [
     {
       "identity" : "abseil-cpp-binary",
@@ -116,6 +116,15 @@
       "state" : {
         "revision" : "b3d193f3769e878cca16f69665c54cded8127291",
         "version" : "0.2.2"
+      }
+    },
+    {
+      "identity" : "lldomain",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/beemol/LLDomain.git",
+      "state" : {
+        "revision" : "8ed4832e7d803a757b49c9c14d5b47edd156c2b5",
+        "version" : "0.2.5"
       }
     },
     {

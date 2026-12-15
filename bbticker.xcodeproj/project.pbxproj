@@ -24,6 +24,7 @@
 		F2DB62F930BEC31E007E1DCD /* LLDomain in Frameworks */ = {isa = PBXBuildFile; productRef = F2DB62F830BEC31E007E1DCD /* LLDomain */; };
 		F2DB652C30C19BA0007E1DCD /* LLDomain in Frameworks */ = {isa = PBXBuildFile; productRef = F2DB652B30C19BA0007E1DCD /* LLDomain */; };
 		F2DB69E030CFFAB3007E1DCD /* LLDomain in Frameworks */ = {isa = PBXBuildFile; productRef = F2DB69DF30CFFAB3007E1DCD /* LLDomain */; };
+		F2DB6B4330D10777007E1DCD /* LLDomain in Frameworks */ = {isa = PBXBuildFile; productRef = F2DB6B4230D10777007E1DCD /* LLDomain */; };
 		F3A000000000000000000003 /* CompactBalanceFormatter.swift in Sources */ = {isa = PBXBuildFile; fileRef = F3A000000000000000000004 /* CompactBalanceFormatter.swift */; };
 		F3A000000000000000000006 /* CompactBalanceText.swift in Sources */ = {isa = PBXBuildFile; fileRef = F3A000000000000000000007 /* CompactBalanceText.swift */; };
 /* End PBXBuildFile section */
@@ -209,6 +210,7 @@
 				F2DB652C30C19BA0007E1DCD /* LLDomain in Frameworks */,
 				F240514630B1A39000E5D8E5 /* LLApiService in Frameworks */,
 				F27A40C430B1A54700FD2E5D /* LLCore in Frameworks */,
+				F2DB6B4330D10777007E1DCD /* LLDomain in Frameworks */,
 				E782C1912EDF087E00733AC6 /* LLCore in Frameworks */,
 				F2DB62F930BEC31E007E1DCD /* LLDomain in Frameworks */,
 				E7A154BF2E51F7720096F8F0 /* FirebaseCrashlytics in Frameworks */,
@@ -352,6 +354,7 @@
 				F2DB62F830BEC31E007E1DCD /* LLDomain */,
 				F2DB652B30C19BA0007E1DCD /* LLDomain */,
 				F2DB69DF30CFFAB3007E1DCD /* LLDomain */,
+				F2DB6B4230D10777007E1DCD /* LLDomain */,
 			);
 			productName = bbticker;
 			productReference = E7C513BE2E16C55700561E15 /* bbticker.app */;
@@ -419,7 +422,7 @@
 				F240514A30B1A41E00E5D8E5 /* XCRemoteSwiftPackageReference "LLApiService" */,
 				F27A40C230B1A54700FD2E5D /* XCRemoteSwiftPackageReference "LLCore" */,
 				F23B687330B7549900D97795 /* XCRemoteSwiftPackageReference "LLPolling" */,
-				F2DB69DE30CFFAB3007E1DCD /* XCLocalSwiftPackageReference "../LLDomain" */,
+				F2DB6B4130D10777007E1DCD /* XCRemoteSwiftPackageReference "LLDomain" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = E7C513BF2E16C55700561E15 /* Products */;
@@ -987,13 +990,6 @@
 		};
 /* End XCConfigurationList section */
 
-/* Begin XCLocalSwiftPackageReference section */
-		F2DB69DE30CFFAB3007E1DCD /* XCLocalSwiftPackageReference "../LLDomain" */ = {
-			isa = XCLocalSwiftPackageReference;
-			relativePath = ../LLDomain;
-		};
-/* End XCLocalSwiftPackageReference section */
-
 /* Begin XCRemoteSwiftPackageReference section */
 		E7E7B9A52E37AAAF00CBD9F4 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */ = {
 			isa = XCRemoteSwiftPackageReference;
@@ -1025,6 +1021,14 @@
 			requirement = {
 				kind = upToNextMajorVersion;
 				minimumVersion = 0.2.0;
+			};
+		};
+		F2DB6B4130D10777007E1DCD /* XCRemoteSwiftPackageReference "LLDomain" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/beemol/LLDomain.git";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 0.2.5;
 			};
 		};
 /* End XCRemoteSwiftPackageReference section */
@@ -1082,6 +1086,11 @@
 		};
 		F2DB69DF30CFFAB3007E1DCD /* LLDomain */ = {
 			isa = XCSwiftPackageProductDependency;
+			productName = LLDomain;
+		};
+		F2DB6B4230D10777007E1DCD /* LLDomain */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = F2DB6B4130D10777007E1DCD /* XCRemoteSwiftPackageReference "LLDomain" */;
 			productName = LLDomain;
 		};
 		F2E4892230207E8500D6A0E3 /* LLCore */ = {
