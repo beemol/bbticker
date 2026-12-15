@@ -78,6 +78,10 @@ struct VaultHTTPClient: VaultHTTPClientProtocol, @unchecked Sendable {
         if request.authenticated {
             urlRequest.setValue("Bearer \(connection.authKey)", forHTTPHeaderField: "Authorization")
         }
+        
+        if let timeout = request.timeout {
+            urlRequest.timeoutInterval = timeout
+        }
 
         return urlRequest
     }

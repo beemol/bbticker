@@ -22,6 +22,7 @@ struct VaultRequest: Sendable {
     let authenticated: Bool
     /// Stable label for logs and analytics, e.g. "vault_pull".
     let endpoint: String
+    let timeout: TimeInterval?
 
     init(
         method: Method,
@@ -29,7 +30,8 @@ struct VaultRequest: Sendable {
         query: [String: String] = [:],
         body: Data? = nil,
         authenticated: Bool = true,
-        endpoint: String
+        endpoint: String,
+        timeout: TimeInterval? = nil
     ) {
         self.method = method
         self.path = path
@@ -37,5 +39,6 @@ struct VaultRequest: Sendable {
         self.body = body
         self.authenticated = authenticated
         self.endpoint = endpoint
+        self.timeout = timeout
     }
 }

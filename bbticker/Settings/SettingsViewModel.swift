@@ -25,6 +25,7 @@ class SettingsViewModel: ObservableObject {
     
     let settingsService: any SettingsServiceProtocol
     let credentialManager: CredentialManagerProtocol
+    let vaultSectionViewModel: VaultSectionViewModel
     let vault: (any VaultManaging)?
 
     var isProActive: Bool {
@@ -33,17 +34,6 @@ class SettingsViewModel: ObservableObject {
     
     var exchange: Exchange {
         settingsService.state.exchange
-    }
-
-    /// Candidate credential keys to push when creating a vault.
-    /// Accounts without stored credentials are simply skipped by the sync.
-    var vaultAccounts: [String] {
-        let environments: [APIEnvironment] = [.production, .testnet, .demo]
-        return settingsService.availableExchanges.flatMap { identifier in
-            environments.map { environment in
-                Exchange(identifier, environment: environment, wallet: .unified).envIDString
-            }
-        }
     }
     
     var exchangeBaseURLString: String {
@@ -76,6 +66,16 @@ class SettingsViewModel: ObservableObject {
         self.iapManager = iapManager
         self.vault = vault
         
+        /// Candidate credential keys to push when creating a vault.
+        /// Accounts without stored credentials are simply skipped by the sync.
+        let environments: [APIEnvironment] = [.production, .testnet, .demo]
+        let vaultAccounts: [String] = settingsService.availableExchanges.flatMap { identifier in
+                environments.map { environment in
+                    Exchange(identifier, environment: environment, wallet: .unified).envIDString
+                }
+            }
+        
+        vaultSectionViewModel = VaultSectionViewModel(vault: vault, vaultAccounts: vaultAccounts)
         
         Task {
             await performInitialLoad()

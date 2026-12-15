@@ -148,6 +148,10 @@ actor InMemoryVaultServer {
 }
 
 private struct InMemoryVaultClient: VaultAPIClientProtocol {
+    func ping() async throws -> Bool {
+        true
+    }
+    
     let server: InMemoryVaultServer
     let connection: VaultConnection
 

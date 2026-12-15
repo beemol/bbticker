@@ -16,6 +16,9 @@ protocol VaultAPIClientProtocol: Sendable {
     func pull(since: Int64, limit: Int) async throws -> VaultPullResponse
     func meta() async throws -> VaultMetaResponse
     func deleteVault() async throws
+    
+    // call /health endpoint
+    func ping() async throws -> Bool
 
     /// Authenticated: stores/replaces the code-wrapped vault secrets.
     func putRecoveryBundle(_ bundle: VaultRecoveryBundle) async throws
@@ -54,6 +57,20 @@ struct VaultAPIClient: VaultAPIClientProtocol, @unchecked Sendable {
     }
 
     // MARK: - Endpoints
+    
+    func ping() async throws -> Bool {
+        let request = VaultRequest(
+            method: .get,
+            path: "v1/health",
+            authenticated: false,
+            endpoint: "health",
+            timeout: 5
+        )
+        let data = try await http.send(request)
+        let response = try decode([String : String].self, from: data)
+        
+        return !response.isEmpty
+    }
 
     func createVault() async throws -> VaultMetaResponse {
         let body = try JSONEncoder().encode(

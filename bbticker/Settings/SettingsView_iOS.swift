@@ -5,8 +5,6 @@ import LLCore
 struct SettingsView_iOS: View {
     @ObservedObject private var viewModel: SettingsViewModel
     @Environment(\.dismiss) var dismiss
-    @Environment(VaultStatusStore.self) private var vaultStatus
-    @Environment(NetworkStore.self) private var networkMonitor
     @State private var didInitialLoad = false
     @State private var apiCredentialsState: ApiCredentialsState
     @State private var shortcutsStatusMessage: String?
@@ -28,14 +26,7 @@ struct SettingsView_iOS: View {
                     settingsService: viewModel.settingsService
                 )
                 ApiCredentialsSection (state: apiCredentialsState)
-                VaultStatusSection(
-                    status: vaultStatus.status,
-                    isOnline: networkMonitor.state.isInternetReachable,
-                    vault: viewModel.vault,
-                    accounts: viewModel.vaultAccounts
-                ) {
-                    Task { await viewModel.vault?.syncNow() }
-                }
+                VaultSectionView(viewModel: viewModel.vaultSectionViewModel)
                 ProSectionView(viewModel: viewModel)
                 //widgetSettingsSection
                 siriSettingsSection
@@ -47,6 +38,7 @@ struct SettingsView_iOS: View {
                 Task {
                     await AnalyticsManager.shared.track(.settingsOpened)
                 }
+                viewModel.vaultSectionViewModel.checkVaultReachability()
                 if didInitialLoad == false {
                     didInitialLoad = true
                     Task { await viewModel.performInitialLoad() }
@@ -61,6 +53,7 @@ struct SettingsView_iOS: View {
     }
 
     // MARK: - View Components
+
     private var importantNotesSection: some View {
         Section("Important Notes") {
             Text("1. Create your API Key on the exchange website.")

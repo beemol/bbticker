@@ -7,7 +7,6 @@ import SwiftUI
 
 struct VaultStatusSection: View {
     let status: VaultSyncStatus
-    let isOnline: Bool
     let onSync: () -> Void
 
     private let vault: (any VaultManaging)?
@@ -18,13 +17,11 @@ struct VaultStatusSection: View {
 
     init(
         status: VaultSyncStatus,
-        isOnline: Bool,
         vault: (any VaultManaging)?,
         accounts: [String] = [],
         onSync: @escaping () -> Void
     ) {
         self.status = status
-        self.isOnline = isOnline
         self.vault = vault
         self.onSync = onSync
         self._state = State(wrappedValue: VaultSetupState(
@@ -39,7 +36,7 @@ struct VaultStatusSection: View {
                 statusRow
                 managementActions
             } else {
-                VaultSetupForm(state: state, isOnline: isOnline)
+                VaultSetupForm(state: state)
             }
 
             if state.isBusy {
@@ -124,7 +121,6 @@ struct VaultStatusSection: View {
                     systemImage: isSyncing ? "xmark.circle" : "arrow.triangle.2.circlepath"
                 )
             }
-            .disabled(!isOnline && !isSyncing)
 
             Button(role: .destructive) {
                 isShowingResetConfirm = true
@@ -187,7 +183,6 @@ struct VaultStatusSection: View {
 
 private struct VaultSetupForm: View {
     @Bindable var state: VaultSetupState
-    let isOnline: Bool
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -219,7 +214,7 @@ private struct VaultSetupForm: View {
                 } label: {
                     Label("Create Vault", systemImage: "lock.shield")
                 }
-                .disabled(!isOnline || !state.canCreate)
+                .disabled(!state.canCreate)
 
             case .retrieve:
                 TextField("Vault code", text: $state.code)
@@ -230,14 +225,9 @@ private struct VaultSetupForm: View {
                 } label: {
                     Label("Retrieve Vault", systemImage: "arrow.down.circle")
                 }
-                .disabled(!isOnline || !state.canRetrieve)
+                .disabled(!state.canRetrieve)
             }
 
-            if !isOnline {
-                Text("Connect to the internet to set up the vault.")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
         }
         .onChange(of: state.mode) { _, _ in state.clearError() }
     }

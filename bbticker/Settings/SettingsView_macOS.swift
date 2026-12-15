@@ -6,8 +6,6 @@ struct SettingsView_macOS: View {
     @ObservedObject var viewModel: SettingsViewModel
     
     @Environment(\.dismissWindow) private var dismissWindow
-    @Environment(VaultStatusStore.self) private var vaultStatus
-    @Environment(NetworkStore.self) private var networkMonitor
     @State private var isAPIKeyCreationExpanded = false
     @State private var isImportantNotesExpanded = false
     @State private var apiKeySteps: [String] = []
@@ -47,14 +45,7 @@ struct SettingsView_macOS: View {
                     credentialManager: viewModel.credentialManager,
                     vault: viewModel.vault
                 )
-                VaultStatusSection(
-                    status: vaultStatus.status,
-                    isOnline: networkMonitor.state.isInternetReachable,
-                    vault: viewModel.vault,
-                    accounts: viewModel.vaultAccounts
-                ) {
-                    Task { await viewModel.vault?.syncNow() }
-                }
+                VaultSectionView(viewModel: viewModel.vaultSectionViewModel)
                 apiKeyCreationSection
                 ProSectionView(viewModel: viewModel)
                 analyticsSection
@@ -67,6 +58,7 @@ struct SettingsView_macOS: View {
         .frame(minWidth: 500, minHeight: 600)
         .onAppear {
             Task { await AnalyticsManager.shared.track(.settingsOpened) }
+            viewModel.vaultSectionViewModel.checkVaultReachability()
             Task { await viewModel.performInitialLoad() }
             if let steps = viewModel.loadAPIKeySteps() {
                 apiKeySteps = steps.steps

@@ -43,6 +43,8 @@ protocol VaultManaging: Sendable {
     func refreshStatus() async
     /// Starts a sync, or cancels the one in progress.
     func syncNow() async
+    
+    func isServerConnected() async -> Bool
 
     func reset() async throws
     func credentialSaved(account: String)
@@ -254,6 +256,16 @@ actor VaultManager: VaultManaging {
     }
 
     // MARK: - Status
+    
+    func isServerConnected() async -> Bool {
+        guard let secrets = currentSecrets() else { return false }
+
+        do {
+            return try await clientFactory(secrets.connection).ping()
+        } catch {
+            return false
+        }
+    }
 
     func refreshStatus() async {
         guard currentSecrets() != nil else {
